@@ -90,21 +90,24 @@ uniform sampler2D uCol,uNrm,uGrass,uDirt;uniform float uTime,uUnder;uniform vec3
   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gEm;')}
  m.customProgramCacheKey=()=>'ground';return m}
 
-const G=32
+const G=32,GX=CW/512/32,GZ=CH/512/32
 function makeIndex(){const a=[],n=G+1;for(let j=0;j<G;j++)for(let i=0;i<G;i++){const p=j*n+i;a.push(p,p+n,p+1,p+1,p+n,p+n+1)}
  const e=[];for(let i=0;i<=G;i++)e.push(i);for(let j=1;j<=G;j++)e.push(j*n+G);for(let i=G-1;i>=0;i--)e.push(G*n+i);for(let j=G-1;j>=1;j--)e.push(j*n);const b=n*n,L=e.length
  for(let k=0;k<L;k++){const p=e[k],q=e[(k+1)%L],r=b+k,s=b+(k+1)%L;a.push(p,q,r,q,s,r)}return [new T.BufferAttribute(new Uint16Array(a),1),e]}
 const [IDX,EDGE]=makeIndex()
 
 export class World{
- constructor(scene,ren,index){this.scene=scene;this.tiles=new Map();this.chunks=new Map();this.queue=[];this.aniso=Math.min(8,ren.capabilities.getMaxAnisotropy());this.frame=0;this.detail=1
+ constructor(scene,ren,index){this.scene=scene;this.tiles=new Map();this.chunks=new Map();this.queue=[];this.aniso=Math.min(8,ren.capabilities.getMaxAnisotropy());this.frame=0;this.detail=1;this.hk=new Float64Array(65536).fill(-1);this.hv=new Float64Array(65536)
   this.a=new Tile('a',X0,Z0,CW*NI,CH*NJ,0);const have=new Set(index)
   this.b=[];this.c=[];for(const n of have){const [i,j]=n.slice(1).split('_').map(Number);if(n[0]=='b')this.b.push(new Tile(n,X0+CW*i,Z0+CH*j,CW,CH,1));if(n[0]=='c')this.c.push(new Tile(n,X0+CW/4*i,Z0+CH/4*j,CW/4,CH/4,2))}
   this.bm=new Map(this.b.map(t=>[t.name,t]));this.cm=new Map(this.c.map(t=>[t.name,t]))}
  tile(x,z,lv=2){const i=(x-X0)/CW,j=(z-Z0)/CH;if(lv>1){const c=this.cm.get(`c${Math.floor(i*4)}_${Math.floor(j*4)}`);if(c&&c.state==2)return c}if(lv>0){const b=this.bm.get(`b${Math.floor(i)}_${Math.floor(j)}`);if(b&&b.state==2)return b}return this.a}
  // 정밀 타일의 가장자리에서는 넓은 타일 높이로 서서히 이어 붙인다 (경계의 단차 방지)
  base(x,z){const t=this.tile(x,z);let h=t.height(x,z);if(t.lvl==2){const e=160,g=(a,b)=>this.tile(a,b).lvl==2?0:1;let k=0;const l=x-t.x0,r=t.x0+t.w-x,u=z-t.z0,d=t.z0+t.h-z;if(l<e&&g(t.x0-5,z))k=Math.max(k,1-l/e);if(r<e&&g(t.x0+t.w+5,z))k=Math.max(k,1-r/e);if(u<e&&g(x,t.z0-5))k=Math.max(k,1-u/e);if(d<e&&g(x,t.z0+t.h+5))k=Math.max(k,1-d/e);if(k>0){k=k*k*(3-2*k);h+=(this.tile(x,z,1).height(x,z)-h)*k}}return h}
- height(x,z){const h=this.base(x,z);if(h<.9)return h;const k=Math.min(1,(h-.9)*.5);return h+k*(vn(x/11,z/11)*.7+vn(x/3.1,z/3.1)*.16)}
+ raw(x,z){const h=this.base(x,z);if(h<.9)return h;const k=Math.min(1,(h-.9)*.5);return h+k*(vn(x/11,z/11)*.7+vn(x/3.1,z/3.1)*.16)}
+ // 딛는 높이: 가장 촘촘한 땅 그물의 삼각형 위. 눈에 보이는 땅과 몸, 동물의 발이 같은 면에 놓인다. 꼭짓점 높이는 외워 둔다
+ vert(i,j){const k=i*131072+j,s=((i*7919)^(j*50021))&65535;if(this.hk[s]===k)return this.hv[s];this.hk[s]=k;return this.hv[s]=this.raw(X0+i*GX,Z0+j*GZ)}
+ height(x,z){const v=(this.ver||0)+(this.fv||0);if(v!==this.hver){this.hver=v;this.hk.fill(-1)}const a=(x-X0)/GX,b=(z-Z0)/GZ,i=Math.floor(a),j=Math.floor(b),u=a-i,w=b-j;if(i<0||j<0)return this.raw(x,z);const p=this.vert(i+1,j),q=this.vert(i,j+1);if(u+w<1){const o=this.vert(i,j);return o+(p-o)*u+(q-o)*w}const o=this.vert(i+1,j+1);return o+(q-o)*(1-u)+(p-o)*(1-w)}
  cls(x,z){return this.tile(x,z).cls(x,z)}
  rgb(x,z,o){return this.tile(x,z).rgb(x,z,o)}
  slope(x,z){const e=3,a=this.height(x+e,z)-this.height(x-e,z),b=this.height(x,z+e)-this.height(x,z-e);return Math.hypot(a,b)/(2*e)}
@@ -113,12 +116,12 @@ export class World{
   const go=(L,r,max)=>{const s=L.map(t=>[d(t),t]).sort((p,q)=>p[0]-q[0]);let busy=L.filter(t=>t.state==1).length
    s.forEach(([dd,t],i)=>{if(dd<r&&i<max){if(!t.state&&busy<2){busy++;t.load(this.aniso).then(()=>{this.ver=(this.ver||0)+1}).catch(e=>{console.warn(e.message);t.state=3;setTimeout(()=>t.state=0,4000)})}}else if(t.state==2&&(dd>r*1.4||i>=max+2)){t.dead=1}})}
   go(this.b,26000+alt*6,4);go(this.c,alt>5000?0:5000+alt,4)
-  for(const t of[...this.b,...this.c])if(t.dead){t.dead=0;t.state=4;for(const[k,c]of this.chunks)if(c.tile===t)this.drop(k);t.free()}}
+  for(const t of[...this.b,...this.c])if(t.dead){t.dead=0;t.state=4;for(const[k,c]of this.chunks)if(c.tile===t)this.drop(k);t.free();this.fv=(this.fv||0)+1}}
  ready(x,z){const i=(x-X0)/CW,j=(z-Z0)/CH,c=this.cm.get(`c${Math.floor(i*4)}_${Math.floor(j*4)}`),b=this.bm.get(`b${Math.floor(i)}_${Math.floor(j)}`);return (!c||c.state>=2)&&(!b||b.state>=2)}
  drop(k){const c=this.chunks.get(k);if(c){this.scene.remove(c.mesh);c.mesh.geometry.dispose();this.chunks.delete(k)}}
  build(l,i,j,tile){const s=1<<l,w=CW/s,h=CH/s,x0=X0+i*w,z0=Z0+j*h,n=G+1,m=n*n+EDGE.length,P=new Float32Array(m*3),Q=new Float32Array(m*2),D=new Float32Array(m*2),R=new Float32Array(m);let lo=1e9,hi=-1e9
   const fine=l>=5,mx=((x0%96)+96)%96,mz=((z0%96)+96)%96
-  for(let b=0;b<n;b++)for(let a=0;a<n;a++){const k=b*n+a,lx=a/G*w,lz=b/G*h,x=x0+lx,z=z0+lz;let y=fine?(l>=6?this.height(x,z):tile.height(x,z)):tile.height(x,z);R[k]=l>=7?y:1000;y=Math.max(0,y);P[k*3]=lx;P[k*3+1]=y;P[k*3+2]=lz;Q[k*2]=(x-tile.x0)/tile.w;Q[k*2+1]=(z-tile.z0)/tile.h;D[k*2]=mx+lx;D[k*2+1]=mz+lz;if(y<lo)lo=y;if(y>hi)hi=y}
+  for(let b=0;b<n;b++)for(let a=0;a<n;a++){const k=b*n+a,lx=a/G*w,lz=b/G*h,x=x0+lx,z=z0+lz;let y=fine?(l>=6?this.raw(x,z):tile.height(x,z)):tile.height(x,z);R[k]=l>=7?y:1000;y=Math.max(0,y);P[k*3]=lx;P[k*3+1]=y;P[k*3+2]=lz;Q[k*2]=(x-tile.x0)/tile.w;Q[k*2+1]=(z-tile.z0)/tile.h;D[k*2]=mx+lx;D[k*2+1]=mz+lz;if(y<lo)lo=y;if(y>hi)hi=y}
   const sk=w*.025+1;EDGE.forEach((e,q)=>{const k=n*n+q;R[k]=R[e];P[k*3]=P[e*3];P[k*3+1]=P[e*3+1]-sk;P[k*3+2]=P[e*3+2];Q[k*2]=Q[e*2];Q[k*2+1]=Q[e*2+1];D[k*2]=D[e*2];D[k*2+1]=D[e*2+1]})
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('duv',new T.BufferAttribute(Q,2));g.setAttribute('dp',new T.BufferAttribute(D,2));g.setAttribute('hr',new T.BufferAttribute(R,1));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(m*3).fill(0).map((_,i)=>i%3==1?1:0),3));g.setIndex(IDX)
   g.boundingSphere=new T.Sphere(new T.Vector3(w/2,(lo+hi)/2,h/2),Math.hypot(w/2,h/2,(hi-lo)/2+sk))
