@@ -10,7 +10,7 @@ import {Spaces} from './spaces.js'
 import {Hunt,jo} from './hunt.js'
 import {Pets,CAGE,CARRY} from './pets.js'
 import {Props,Under,plane,pirogue} from './props.js'
-import {Gather,ITEMS,TOOLS,HOMES,ICON,CAP} from './gather.js'
+import {Gather,ITEMS,TOOLS,HOMES,ICON,WHERE} from './gather.js'
 import {PLACES,SPAWN,ANIMALS,ISLE} from './places.js'
 const $=i=>document.getElementById(i),Q=new URLSearchParams(location.search),clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp
 const mobile=matchMedia('(pointer:coarse)').matches,q={mobile,low:mobile&&(navigator.deviceMemory||4)<6}
@@ -223,6 +223,7 @@ function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 function drawBag(){$('bagt').textContent=`가방 ${gat.total} / ${gat.cap}`;const ic=k=>{const d=el('div','ic');d.innerHTML=ICON[k];return d},btn=(t,f,on)=>{const b=el('button',on?'on':'',t);b.onclick=f;return b}
  const L=$('items'),have=Object.keys(ITEMS).filter(k=>gat.items[k]);L.replaceChildren(...(have.length||gat.tools.length?[]:[el('p','','비어 있습니다. 땅에 떨어진 돌과 나뭇가지부터 주워 보세요.')]),...gat.tools.map(k=>{const c=el('div','cell'+(gat.held==k?' held':''));c.append(ic(k),el('b','',TOOLS[k].n),k=='pack'?el('p','','메고 있습니다'):k=='boat'?el('p','',mobile?'물가에서 배 버튼으로 탑니다':'물가에서 G로 탑니다'):btn(gat.held==k?'내려놓기':'손에 들기',()=>{gat.hold(k);drawBag()}));return c}),...have.map(k=>{const c=el('div','cell');c.append(ic(k),el('b','',`${ITEMS[k].n} ${gat.items[k]}`));if(ITEMS[k].eat)c.append(btn('먹기',()=>{if(P.st>.99)return toast('체력이 가득합니다',1600);gat.drop(k);P.st=Math.min(1,P.st+ITEMS[k].eat);P.tired=false;meter();drawBag()}));c.append(btn('1개 버리기',()=>{gat.drop(k);drawBag()}));return c}),...(pets.carried.length?[(()=>{const c=el('div','cell');c.append(ic('lizard'),el('b','',`도마뱀 ${pets.carried.length} / ${CARRY}`),btn('보기',()=>{$('bag').hidden=true;openPets(null)}));return c})()]:[]))
  const needs=(c,own)=>{const n=el('div','need');for(const[i,q]of Object.entries(c)){const h=gat.items[i]||0;n.append(el('span',own||h>=q?'ok':'',own?`${ITEMS[i].n} ${q}`:`${ITEMS[i].n} ${Math.min(h,q)}/${q}`))}return n},line=(k,r,own,label,can,f)=>{const a=el('article'),d=el('div');d.append(el('b','',r.n),el('p','',r.d),needs(r.c,own));const b=btn(label,f);b.className='go';b.disabled=!can;a.append(ic(k),d,b);return a}
+ $('mats').replaceChildren(...WHERE.map(([k,t])=>{const a=el('p');a.append(ic(k),el('span','',`${ITEMS[k].n}: ${mobile?t.replace(' R.',' 버튼을 누릅니다.').replace('R로 ',''):t.replace(' R.',' R을 누릅니다.')}`));return a}))
  $('craft').replaceChildren(...Object.entries(TOOLS).map(([k,r])=>{const own=gat.tools.includes(k);return line(k,r,own,own?'만들었음':'만들기',gat.can(k),()=>{if(gat.craft(k)){if(k=='boat')gat.held=null,gat.save();thud('s');toast(k=='boat'?'배 완성. 이제 다른 섬으로 갈 수 있습니다':`${r.n} 완성`,2400);drawBag()}})}))
  $('homes').replaceChildren(...Object.entries(HOMES).map(([k,r])=>line(k,r,false,'짓기',gat.has(r.c),()=>{if(P.mode!='walk')return toast('땅 위에서 지을 수 있습니다',1800);gat.startPlan(k);$('bag').hidden=true;toast(mobile?'둘러보며 자리를 고르고 버튼을 누르세요. 가방을 열면 취소됩니다':'시점을 돌려 자리를 고르세요. T로 회전, R로 짓기, Esc로 취소',5000)})))
  const nb=gat.builds.filter(b=>Math.hypot(b.x-P.x,b.z-P.z)<15);$('razeh').hidden=!nb.length;$('raze').replaceChildren(...nb.map(b=>{const c=el('div','cell');c.append(ic(b.k),el('b','',HOMES[b.k].n),btn('허물기',()=>{gat.raze(b);drawBag()}));return c}))}
