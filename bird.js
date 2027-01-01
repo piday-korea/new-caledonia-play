@@ -106,11 +106,11 @@ export function birdMesh(a){const p=a.p,M=MK[a.k]||{},t=MC[a.k]||=(()=>{const t=
  const tilt=(z,y)=>[z*cos(up)-y*sin(up)*.3,y0+y+z*sin(up)*.75]
  const S=[[-.215,0,.014,.012],[-.17,-.002,.045,.036],[-.09,0,.082,.074],[.0,.004,.1,.098],[.085,.014,.092,.094],[.14,.032,.07,.072]].map(q=>[...tilt(q[0],q[1]),R(q[2]),R(q[3])]),[bz,by]=S[5]
  if(long){const k=.03+.012*(L<.6);S.push([bz+.035,by+nk*.22+.03,k*1.25,k*1.3],[bz+.03-.03*(bk==3),by+nk*.55+.03,k,k],[hz-.06,hy-.035,k*.95,k])}else S.push([bz+(hz-bz)*.38,by+(hy-by)*.48,.068*(nk>.05?.72:1),.07*(nk>.05?.72:1)],[hz-.045*hd,hy-.018*hd,max(r*.95,nk>.05?0:.06),max(r*.95,nk>.05?0:.06)])
- S.push([hz-.014*hd,hy+.002,r,r*(M.owl?1.05:.96)],[hz+.028*hd,hy,r*(M.owl?.97:.8),r*(M.owl?.97:.78)],[hz+(M.owl?.04:.055)*hd,hy-.008*hd,r*(M.owl?.8:.42),r*(M.owl?.85:.44)])
+ S.push([hz-.014*hd,hy+.002,r,r*(M.owl?1.05:.96)],[hz+.028*hd,hy,r*(M.owl?.97:.8),r*(M.owl?.97:.78)],[hz+(M.owl?.045:.055)*hd,hy-.008*hd,r*(M.owl?.68:.42),r*(M.owl?.72:.44)])
  // 그림의 머리 경계(0.72)가 머리 시작과 맞도록 마디 수를 맞춘다
  const nh0=S.length-4,N=S.length-1,uH=nh0/N;G.tube(S,13,4,rb);{const k=G.seam[0];for(let i=0;i<k[1]*k[2];i++){const u=G.UV[i*2];G.UV[i*2]=u<uH?u/uH*.72:.72+(u-uH)/(1-uH)*.28}}
  // 부리
- const bx=hz+(M.owl?.03:.045)*hd,b0=hy-.008*hd,bc=c[5],B=(pts,sq)=>G.tube(pts,6,4,rh,{col:bc,u0:0,u1:1}),mouth=LNd(bc)
+ const bx=hz+(M.owl?.062:.045)*hd,b0=hy-.008*hd,bc=c[5],B=(pts,sq)=>G.tube(pts,6,4,rh,{col:bc,u0:0,u1:1}),mouth=LNd(bc)
  const bw={0:.013,1:.011,2:.015,3:.013,4:.026,5:.011,6:.026}[bk]*(raptor?1.25:1),fin=bk==0&&L<.16;const end=bx+bl
  if(bk==4){B([[bx-.01,b0+.012,.022,.026],[bx+bl*.3,b0+.01,.021,.026],[bx+bl*.62,b0-.008,.014,.018],[bx+bl*.78,b0-.034,.006,.008],[bx+bl*.74,b0-.05,.001,.001]]);G.tube([[bx-.005,b0-.018,.016,.013],[bx+bl*.35,b0-.026,.014,.012],[bx+bl*.55,b0-.028,.006,.005]],6,2,rh,{col:mouth})}
  else if(bk==2){B([[bx-.01,b0+.003,bw,bw*.95],[bx+bl*.45,b0+.003,bw*.8,bw*.85],[bx+bl*.85,b0-.006,bw*.45,bw*.55],[bx+bl,b0-(raptor?.03:.014),bw*.12,bw*.15]]);G.tube([[bx-.01,b0-.011,bw*.85,bw*.5],[bx+bl*.75,b0-.011,bw*.35,bw*.25]],6,2,rh,{col:mouth});if(raptor)G.ball([0,b0+.004,bx+.004],bw*1.12,0xe8c040,rh,8,6,[1,1,.8])}
@@ -120,7 +120,7 @@ export function birdMesh(a){const p=a.p,M=MK[a.k]||{},t=MC[a.k]||=(()=>{const t=
  else{const q=bk==0?1:1.15;B([[bx-.012,b0+.004,bw*q,bw*q],[bx+bl*.4,b0+.003,bw*.62,bw*.62],[bx+bl*.85,b0-.002,bw*.42,bw*.42],[bx+bl,b0-(bk==0?.01:.004),bw*.1,bw*.1]]);G.tube([[bx-.012,b0-.007,bw*.85,bw*.55],[bx+bl*.5,b0-.005,bw*.5,bw*.35],[bx+bl*.95,b0-.005,bw*.12,bw*.1]],6,3,rh,{col:mouth});if(bk==0&&L>.2&&a.form!='soar')G.ball([0,b0+.01,bx+bl*.22],.01,0xd8d0c8,rh,8,5,[1,.6,1.2])}
  if(M.knob)G.ball([0,b0+.022,bx+.012],.016,M.knob,rh,8,6);if(M.shield)G.ball([0,hy+.022,hz+.045*hd],.03,M.shield,rh,10,7,[.75,1.15,.5])
  // 눈
- if(M.owl){for(const s of[1,-1]){G.sheet(14,4,(u,v)=>{const A=u*TAU,R0=.014+.05*v;return [s*(.027+cos(A)*R0*.72),hy+.004+sin(A)*R0*1.12-(cos(A)*-1>.6?.01*v:0),hz+.068-.03*v*v]},rh,0xf4ece0,{cf:(u,v)=>v<.3?0xd8b890:v>.9?0xb08850:0xf8f4ea});G.eye([s*.027,hy+.012,hz+.062],.0125,s*.25,0x0a0806,0x1a120c,rh,{fw:1,pu:.8})}}
+ if(M.owl){for(const s of[1,-1]){G.sheet(14,4,(u,v)=>{const A=u*TAU,R0=.014+.05*v;return [s*(.027+cos(A)*R0*.72),hy+.004+sin(A)*R0*1.12-(cos(A)*-1>.6?.01*v:0),hz+.102-.05*v*v]},rh,0xf4ece0,{cf:(u,v)=>v<.3?0xd8b890:v>.9?0xb08850:0xf8f4ea});G.eye([s*.027,hy+.012,hz+.1],.0125,s*.25,0x0a0806,0x1a120c,rh,{fw:1,pu:.8})}}
  else mir(s=>{const er=(small?.0125:raptor?.0125:long?.0085:.0105)*(M.big||1),e=[s*r*.84,hy+r*.2,hz+.016*hd];if(M.ring)G.ball([e[0]*.985,e[1],e[2]],er*1.42,M.ring,rh,12,8,[.28,1,1]);G.eye(e,er,s,M.i??0x3a2010,M.ring??0x14100c,rh,{fw:.3,pu:(M.i??0)<0x400000?.7:.55})})
  // 볏, 도가머리, 살주머니
  if(p.cr)for(let i=0;i<(a.k=='peafowl'?13:a.k=='bulbul'?9:a.k=='ouveapara'?6:2);i++){const pe=a.k=='peafowl',bu=a.k=='bulbul',k=pe?(i-6)/6:bu?(i%3-1)*.5:(i%2?.35:-.35),h=pe?.1:bu?.035:.1-.01*i,o=[k*(pe?.03:.02),hy+r*.9,hz-.01-(bu?i*.006:0)],e=[k*(pe?.07:.03),hy+r*.9+h,hz-(pe?.02:.05)-(bu?.02:0)];G.rod(o,e,pe?.0015:.006,pe?.0015:.0015,bu?c[2]:pe?0x1a2a50:i%2||a.k=='ouveapara'?0x1c2c18:0x201414,rh,5);if(pe||p.cr==1&&!bu)G.ball(e,pe?.009:.006,pe?0x2058c0:a.k=='hornpara'?0xb02018:0x2c6a30,rh,6,5)}
