@@ -6,12 +6,12 @@ const SP=['broad','broad2','niaouli','bush','araucaria','palm','fern','house','h
 const tl=new T.TextureLoader()
 const tex=(u,srgb=1)=>{const t=tl.load('data/'+u);t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
 function frondTex(){const c=document.createElement('canvas');c.width=128;c.height=512;const g=c.getContext('2d');g.lineCap='round';for(let i=0;i<50;i++){const y=505-i*9.9,t=i/50,l=58*Math.sin(Math.min(1,.28+t*1.1)*Math.PI*.62+.2)*(t>.86?(1-t)/.14*.8+.2:1);for(const s of[-1,1]){const k=.55+Math.random()*.5;g.strokeStyle=`rgb(${120*k+25|0},${150*k+22|0},${52*k+8|0})`;g.lineWidth=5;g.beginPath();g.moveTo(64,y);g.quadraticCurveTo(64+s*l*.6,y-9,64+s*l,y-30);g.stroke()}}g.strokeStyle='#8c8a45';g.lineWidth=5;g.beginPath();g.moveTo(64,512);g.lineTo(64,12);g.stroke();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
-export function wind(m,k){m.onBeforeCompile=s=>{s.uniforms.uTime=U.uTime;s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+export function wind(m,k){m.onBeforeCompile=s=>{s.uniforms.uTime=U.uTime;s.uniforms.uWind=U.uWind;s.vertexShader='uniform float uTime,uWind;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 #ifdef USE_INSTANCING
- float wp=instanceMatrix[3].x*.3+instanceMatrix[3].z*.23;transformed.x+=sin(uTime*1.3+wp+position.y*.4)*${k.toFixed(3)}*position.y;transformed.z+=cos(uTime*1.7+wp)*${(k*.6).toFixed(3)}*position.y;
+ float wp=instanceMatrix[3].x*.3+instanceMatrix[3].z*.23;transformed.x+=sin(uTime*1.3+wp+position.y*.4)*${k.toFixed(3)}*(.8+uWind*1.6)*position.y+uWind*uWind*${(k*.8).toFixed(4)}*position.y;transformed.z+=cos(uTime*1.7+wp)*${(k*.6).toFixed(3)}*position.y;
 #endif`)};m.customProgramCacheKey=()=>'w'+k;return m}
 function houseGeo(w,d,h,roof,kind){const pos=[],nor=[],uv=[],col=[];const q=(a,b,c,e,n,C,u=1,v=1)=>{for(const[p,U2]of[[a,[0,0]],[b,[u,0]],[c,[u,v]],[a,[0,0]],[c,[u,v]],[e,[0,v]]]){pos.push(...p);nor.push(...n);uv.push(...U2);col.push(...C)}}
- const W=w/2,D=d/2,b=-1.5,wall=[1,1,1];const fl=kind?Math.round(h/3):1;
+ const W=w/2,D=d/2,b=-4,wall=[1,1,1];const fl=kind?Math.round(h/3):1;
  for(const[x0,z0,x1,z1,n]of[[-W,D,W,D,[0,0,1]],[W,-D,-W,-D,[0,0,-1]],[W,D,W,-D,[1,0,0]],[-W,-D,-W,D,[-1,0,0]]]){const L=Math.hypot(x1-x0,z1-z0);q([x0,0,z0],[x1,0,z1],[x1,h,z1],[x0,h,z0],n,wall,Math.round(L/3),fl);q([x0,b,z0],[x1,b,z1],[x1,0,z1],[x0,0,z0],n,[.55,.5,.45],.01,.01)}
  if(kind){q([-W,h,D],[W,h,D],[W,h,-D],[-W,h,-D],[0,1,0],[.75,.74,.7],.01,.01)}
  else{const o=.7,r=roof,y=h,C=[-1,-1,-1];const sl=new T.Vector3(0,D+o,r).normalize();q([-W-o,y-.1,D+o],[W+o,y-.1,D+o],[W*.55,y+r,0],[-W*.55,y+r,0],[0,sl.y,sl.z],C,.01,.01);q([W+o,y-.1,-D-o],[-W-o,y-.1,-D-o],[-W*.55,y+r,0],[W*.55,y+r,0],[0,sl.y,-sl.z],C,.01,.01);
@@ -21,6 +21,9 @@ function wallTex(){const c=document.createElement('canvas');c.width=c.height=128
 
 // 줄기의 높이별 중심과 굵기 (나무타기용). 줄기 고리는 정점 8개씩 이어져 있다.
 function trunkOf(g){const a=g.attributes.position,R=[];for(let i=0;i+8<=a.count;i+=8){let x=0,y=0,z=0;for(let k=0;k<7;k++){x+=a.getX(i+k)/7;y+=a.getY(i+k)/7;z+=a.getZ(i+k)/7}if(R.length&&y<=R.at(-1)[1]+.05)break;let r=0;for(let k=0;k<7;k++)r+=Math.hypot(a.getX(i+k)-x,a.getZ(i+k)-z)/7;R.push([x,y,z,r])}return R}
+const HW={7:[11,8],8:[15,8.5],9:[22,13]}
+// 두 건물이 사이 1.6m 안으로 겹치는지
+function lap(p,q){for(const[a,b]of[[p,q],[q,p]]){const c=Math.cos(a.g),s=Math.sin(a.g),dx=b.x-a.x,dz=b.z-a.z,u=dx*c-dz*s,v=dx*s+dz*c,C=Math.abs(Math.cos(b.g-a.g)),S=Math.abs(Math.sin(b.g-a.g));if(Math.abs(u)>a.W+b.W*C+b.D*S+1.6||Math.abs(v)>a.D+b.W*S+b.D*C+1.6)return false}return true}
 export class Veg{
  constructor(world,scene,q){this.w=world;this.scene=scene;this.cells=new Map();this.q=q;this.rn=q.low?26:q.mobile?34:56;this.near=[];this.colliders=[];this.off=[];this.names=SP;this.isGone=()=>false}
  async load(ren){
@@ -52,11 +55,20 @@ export class Veg{
  grassInit(){const pos=[],nor=[],idx=[],col=[];for(let b=0;b<9;b++){const a=b*2.4,r=.06+.16*hash(b,3),h=.28+.34*hash(b,5),x=Math.cos(a)*r,z=Math.sin(a)*r,l=.16+.2*hash(b,8),w=.016;const s=pos.length/3,dx=-Math.sin(a),dz=Math.cos(a);for(let k=0;k<3;k++){const t=k/2,o=l*t*t,ww=w*(1-t*.96);for(const q of[-1,1]){pos.push(x+Math.cos(a)*o+dx*ww*q,h*t,z+Math.sin(a)*o+dz*ww*q);nor.push(0,1,0);const c=.42+.75*t;col.push(c,c,c)}if(k<2){const i=s+k*2;idx.push(i,i+1,i+2,i+2,i+1,i+3)}}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);const m=wind(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),.16)
   this.gcap=this.q.low?2600:this.q.mobile?5000:9000;this.gm=new T.InstancedMesh(g,m,this.gcap);this.gm.instanceColor=new T.InstancedBufferAttribute(new Float32Array(this.gcap*3),3);this.gm.count=0;this.gm.frustumCulled=false;this.gm.receiveShadow=true;this.scene.add(this.gm);this.gcells=new Map()}
+ // ── 마을 건물 자리. 서로 겹치면 우선순위가 낮은 쪽을 뺀다
+ town(i,j){const k=i+'_'+j,w=this.w;let c=(this.tw||=new Map).get(k);if(c&&c.ver===w.ver&&c.off===this.off.length)return c.p;c={ver:w.ver,off:this.off.length,p:[]};this.tw.set(k,c);if(this.tw.size>4000)this.tw.clear();
+  for(let n=0;n<18;n+=3){const a=hash(i*31+n,j*17+n*3),b=hash(i*13+n*5,j*29+n),r=hash(i+n*7,j*3+n*11),x=(i+((n%4)+.15+a*.8)/4)*32,z=(j+((n>>2)+.15+b*.8)/4.6)*32;if(r>.82||w.cls(x,z)!=50||w.height(x,z)<1.4)continue
+   const dense=w.cls(x+40,z)==50&&w.cls(x-40,z)==50&&w.cls(x,z+40)==50&&w.cls(x,z-40)==50,t=dense&&r<.16?9:r<.5?7:8,s=.85+a*.3,g=Math.round(a*6.283*2)/2,W=HW[t][0]*s/2,D=HW[t][1]*s/2,cs=Math.cos(g),sn=Math.sin(g);let hi=-1e9,lo=1e9;for(const u of[-1,0,1])for(const v of[-1,0,1]){const h=w.height(x+u*W*cs+v*D*sn,z-u*W*sn+v*D*cs);hi=Math.max(hi,h);lo=Math.min(lo,h)}
+   if(lo<.9||hi-lo>2.4||this.off.some(o=>(o[0]-x)**2+(o[1]-z)**2<(o[2]+Math.hypot(W,D))**2))continue;const P=[[.33,.07,.05],[.55,.52,.47],[.42,.15,.08],[.13,.2,.15],[.24,.26,.28],[.5,.24,.13]];c.p.push({x,z,y:hi+.06,t,s,a:a*6.283,c:P[(a*997|0)%6],n,g,W,D,lo,pr:hash(i*7+n,j*23+n*5)+(t==7?.15:0)})}
+  return c.p}
+ houses(i,j){return this.town(i,j).filter(p=>{for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const q of this.town(a,b))if(q!==p&&(q.pr>p.pr||q.pr==p.pr&&q.x>p.x)&&lap(p,q))return false;return true})}
+ // 건물 바닥 안인지 (m: 여유)
+ housed(x,z,m=.3){const i=Math.floor(x/32),j=Math.floor(z/32);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const p of this.town(a,b)){const dx=x-p.x,dz=z-p.z;if(dx*dx+dz*dz>300)continue;const c=Math.cos(p.g),s=Math.sin(p.g);if(Math.abs(dx*c-dz*s)<p.W+m&&Math.abs(dx*s+dz*c)<p.D+m)return true}return false}
  // 32m 칸 하나의 식생을 결정 (같은 자리는 항상 같은 결과)
  cell(i,j){const k=i+'_'+j;let c=this.cells.get(k);if(c&&c.ver===this.w.ver)return c;c={ver:this.w.ver,p:[]};const N=18,rgb=[0,0,0],w=this.w
   const loy=toLon(i*32)>166.0&&toLat(j*32)>-22.0&&toLon(i*32)+toLat(j*32)*.9>147.6, south=toLat(j*32)<-21.95
   for(let n=0;n<N;n++){const a=hash(i*31+n,j*17+n*3),b=hash(i*13+n*5,j*29+n),r=hash(i+n*7,j*3+n*11),x=(i+((n%4)+.15+a*.8)/4)*32,z=(j+((n>>2)+.15+b*.8)/4.6)*32,h=w.height(x,z);if(h<.9)continue;const C=w.cls(x,z);let t=-1,s=.75+r*.55
-   if(C==50){if(n%3)continue;const dense=w.cls(x+40,z)==50&&w.cls(x-40,z)==50&&w.cls(x,z+40)==50&&w.cls(x,z-40)==50;t=r>.82?(r>.91?5:0):dense&&r<.16?9:r<.5?7:8;if(t>6){s=.85+a*.3;if(w.slope(x,z)>.45)continue}}
+   if(C==50){if(n%3)continue;if(r<=.82)continue;t=r>.91?5:0}
    else if(C==10){const low=h<14;t=low&&r<.30&&(loy||south||h<5)?5:south&&h<60&&r>.80?4:loy&&r>.95?4:h>280&&r>.55&&r<.72?6:r<.45?0:r<.8?1:3;if(h>900)s*=.6}
    else if(C==95){t=r<.5?3:1;s=t==3?1.3:.42}
    else if(C==20){if(r<.55)t=3;else if(r<.64)t=2;else continue}
@@ -65,10 +77,10 @@ export class Veg{
    else if(C==90){if(r<.3)t=3;else continue}
    else if(C==60&&h<6&&r<.05)t=5;else continue
    if(this.off.some(o=>(o[0]-x)**2+(o[1]-z)**2<o[2]**2))continue
-   w.rgb(x,z,rgb);const L=rgb[0]*.3+rgb[1]*.55+rgb[2]*.15,q=Math.min(1.25,Math.max(.55,(L/.10)**.45)),yg=Math.min(1.2,Math.max(.85,(rgb[0]/Math.max(.01,rgb[1]))*.5+.55));const v=.85+.3*b;let T3=[q*yg*v,q*v,q*.9*v];if(t>6){const P=[[.33,.07,.05],[.55,.52,.47],[.42,.15,.08],[.13,.2,.15],[.24,.26,.28],[.5,.24,.13]];T3=P[(a*997|0)%6]}
+   w.rgb(x,z,rgb);const L=rgb[0]*.3+rgb[1]*.55+rgb[2]*.15,q=Math.min(1.25,Math.max(.55,(L/.10)**.45)),yg=Math.min(1.2,Math.max(.85,(rgb[0]/Math.max(.01,rgb[1]))*.5+.55));const v=.85+.3*b;const T3=[q*yg*v,q*v,q*.9*v];if(t!=3&&this.housed(x,z,1.6)||t==3&&this.housed(x,z,.8))continue
    if(t<7&&this.isGone({x,z}))continue;
-   c.p.push({x,y:h-(t>6?.1:.25),z,t,s,a:a*6.283,c:T3,n})}
-  this.cells.set(k,c);return c}
+   c.p.push({x,y:h-.25,z,t,s,a:a*6.283,c:T3,n})}
+  c.p.push(...this.houses(i,j));this.cells.set(k,c);return c}
  update(x,y,z,agl){const ci=Math.floor(x/32),cj=Math.floor(z/32);this.bb.visible=agl<320
   
   if(agl<320){const R=this.q.low?13:19;const key=ci+','+cj+','+this.w.ver;if(key!==this.key){this.key=key;this.job={ci,cj,r:0,R};this.acc=[];this.near2=[]}
@@ -78,7 +90,7 @@ export class Veg{
  }
  pushAll(x,z){this.lp=[x,z];this.lo=origin.x+origin.z;const rN=this.rn,A=this.ia.array,B=this.ib.array;let n=0;const cnt=SP.map(()=>0),M=this.M||(this.M=new T.Matrix4),q=this.Q||(this.Q=new T.Quaternion),V=new T.Vector3,S=new T.Vector3,Y=new T.Vector3(0,1,0);this.colliders=[]
   const L=this.list.map(p=>[p,(p.x-x)**2+(p.z-z)**2]).sort((a,b)=>a[1]-b[1])
-  for(const[p,d2]of L){const P=this.pro[SP[p.t]];if(d2<900)this.colliders.push([p.x,p.z,p.t>6?6.5*p.s*(p.t==9?1.6:1):p.t==3?0:.45,p]);
+  for(const[p,d2]of L){const P=this.pro[SP[p.t]];if(p.open)continue;if(d2<900)this.colliders.push([p.x,p.z,p.t>6?6.5*p.s*(p.t==9?1.6:1):p.t==3?0:.45,p]);
    if(p.t>6||d2<rN*rN){const k=cnt[p.t];if(k<P.cap){cnt[p.t]++;M.compose(V.set(p.x-origin.x,p.y,p.z-origin.z),q.setFromAxisAngle(Y,p.t>6?Math.round(p.a*2)/2:p.a),S.setScalar(p.s));for(const im of P.im){M.toArray(im.instanceMatrix.array,k*16);im.instanceColor.array.set(p.c,k*3)}continue}if(p.t>6)continue}
    if(n<this.cap){const far=d2>65000&&p.t!=3?1.22:1;A[n*4]=p.x;A[n*4+1]=p.y;A[n*4+2]=p.z;A[n*4+3]=this.size[p.t]*p.s*far;B[n*4]=p.c[0];B[n*4+1]=p.c[1];B[n*4+2]=p.c[2];B[n*4+3]=p.t;n++}}
   // 큰 좌표의 정밀도를 지키기 위해 원점 기준으로 저장
@@ -92,7 +104,7 @@ export class Veg{
  climbable(x,z){let b=null,bd=2.1;for(const[cx,cz,r,p]of this.colliders){if(!p||!r||p.t>6||this.climbTop(p)<1.2)continue;const d=Math.hypot(cx-x,cz-z)-r;if(d<bd){bd=d;b=p}}return b}
  grass(x,z){const S=6,R=this.q.low?3:this.q.mobile?4:5,ci=Math.floor(x/S),cj=Math.floor(z/S),I=this.gm.instanceMatrix.array,K=this.gm.instanceColor.array;let n=0;const o=[0,0,0]
   for(let i=ci-R;i<=ci+R;i++)for(let j=cj-R;j<=cj+R;j++){const k=i+'_'+j;let c=this.gcells.get(k);if(!c||c.ver!==this.w.ver){c={ver:this.w.ver,p:[]};const mid=this.w.cls((i+.5)*S,(j+.5)*S);const N={30:72,20:46,40:60,90:60,10:26,60:5,50:22}[mid]||0
-     for(let n=0;n<N;n++){const a=hash(i*91+n,j*57+n*7),b=hash(i*37+n*3,j*101+n),X=(i+a)*S,Z=(j+b)*S,h=this.w.height(X,Z);if(h<1.5||this.off.some(o=>o[3]&&(o[0]-X)**2+(o[1]-Z)**2<36)||this.builds?.some(b=>(b.x-X)**2+(b.z-Z)**2<(b.k=='hut'?14:b.k=='tent'?4:b.k=='fire'?.8:0)))continue;this.w.rgb(X,Z,o);const l=.7+.6*hash(n,i+j);const g=mid==10?[.05*l,.085*l,.022*l]:[(o[0]*.6+.045)*l,(o[1]*.6+.05)*l,(o[2]*.5+.008)*l];c.p.push([X,h-.03,Z,a*40,.7+b*.9,...g])}
+     for(let n=0;n<N;n++){const a=hash(i*91+n,j*57+n*7),b=hash(i*37+n*3,j*101+n),X=(i+a)*S,Z=(j+b)*S,h=this.w.height(X,Z);if(h<1.5||mid==50&&this.housed(X,Z)||this.off.some(o=>o[3]&&(o[0]-X)**2+(o[1]-Z)**2<36)||this.builds?.some(b=>(b.x-X)**2+(b.z-Z)**2<(b.k=='hut'?14:b.k=='tent'?4:b.k=='fire'?.8:0)))continue;this.w.rgb(X,Z,o);const l=.7+.6*hash(n,i+j);const g=mid==10?[.05*l,.085*l,.022*l]:[(o[0]*.6+.045)*l,(o[1]*.6+.05)*l,(o[2]*.5+.008)*l];c.p.push([X,h-.03,Z,a*40,.7+b*.9,...g])}
      this.gcells.set(k,c)}
    for(const p of c.p){if(n>=this.gcap*(this.gk||1))break;const ca=Math.cos(p[3])*p[4],sa=Math.sin(p[3])*p[4],q=n*16;I[q]=ca;I[q+1]=0;I[q+2]=-sa;I[q+3]=0;I[q+4]=0;I[q+5]=p[4];I[q+6]=0;I[q+7]=0;I[q+8]=sa;I[q+9]=0;I[q+10]=ca;I[q+11]=0;I[q+12]=p[0]-origin.x;I[q+13]=p[1];I[q+14]=p[2]-origin.z;I[q+15]=1;K[n*3]=p[5];K[n*3+1]=p[6];K[n*3+2]=p[7];n++}}
   this.gm.count=n;this.gm.instanceMatrix.needsUpdate=true;this.gm.instanceColor.needsUpdate=true;if(this.gcells.size>500)this.gcells.clear()}

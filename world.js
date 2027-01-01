@@ -5,7 +5,7 @@ export const toX=lon=>(lon-LON0)*KX,toZ=lat=>-(lat-LAT0)*KZ,toLon=x=>x/KX+LON0,t
 const CW=.6*KX,CH=.6*KZ,X0=toX(W0),Z0=toZ(N0),NI=9,NJ=6
 export const bounds={x0:X0,z0:Z0,x1:X0+CW*NI,z1:Z0+CH*NJ}
 export const origin={x:0,z:0}
-export const U={uTime:{value:0},uSun:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},uZen:{value:new T.Color()},uHor:{value:new T.Color()},uUnder:{value:0},uGrass:{value:null},uDirt:{value:null},uWn:{value:null}}
+export const U={uWind:{value:.15},uTime:{value:0},uSun:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},uZen:{value:new T.Color()},uHor:{value:new T.Color()},uUnder:{value:0},uGrass:{value:null},uDirt:{value:null},uWn:{value:null}}
 
 // 안개(대기 원근)를 모든 재질에 똑같이 적용
 T.ShaderChunk.fog_fragment=`#ifdef USE_FOG
@@ -143,16 +143,17 @@ export function noiseTex(n=256){const H=new Float32Array(n*n);const P=(f,s)=>{co
  const t=new T.DataTexture(D,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t}
 
 // 하늘
-export function makeSky(){const m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,uniforms:{...U,uNight:{value:0},uCloud:{value:.5}},
+export function makeSky(){const m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,uniforms:{...U,uNight:{value:0},uCloud:{value:.5},uGloom:{value:0}},
  vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
- fragmentShader:`uniform sampler2D uWn;uniform vec3 uSun,uSunC,uZen,uHor;uniform float uTime,uNight,uCloud,uUnder;varying vec3 d;
+ fragmentShader:`uniform sampler2D uWn;uniform vec3 uSun,uSunC,uZen,uHor;uniform float uTime,uNight,uCloud,uUnder,uGloom;varying vec3 d;
  float f(vec2 p){return texture2D(uWn,p).z*.5+texture2D(uWn,p*2.1+.3).z*.27+texture2D(uWn,p*4.7+.7).z*.15+texture2D(uWn,p*11.).z*.08;}
  float h3(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
  void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(uHor,uZen,1.-exp(-y*3.6));float s=max(dot(v,uSun),0.);
  c+=uSunC*(pow(s,8.)*.05+pow(s,64.)*.10+smoothstep(.99985,.99996,s)*30.)*step(-.03,uSun.y+.03);
  if(uNight>.01){vec3 q=floor(v*210.);float st=step(.9975,h3(q))*smoothstep(.5,.0,length(fract(v*210.)-.5));c+=st*uNight*.9*smoothstep(0.,.3,y);}
  if(v.y>.015){vec2 p=v.xz/(v.y+.09)*.075+vec2(uTime*.00035,0.);float n=f(p),n2=f(p+uSun.xz*.012);float a=smoothstep(.50,.72,n+(uCloud-.5)*.3);float lit=clamp(.62+(n-n2)*4.5,.25,1.2);
-  vec3 cl=mix(uHor*.75,uSunC*.30+uHor*.5,lit);c=mix(c,cl,a*.9*smoothstep(.015,.16,v.y));}
+  vec3 cl=mix(uHor*.75,uSunC*.30+uHor*.5,lit);cl=mix(cl,uHor*(.42+.5*lit),uGloom);c=mix(c,cl,a*.9*smoothstep(.015,.16,v.y));}
+ c=mix(c,uHor*(.8+.25*y),uGloom*.5*smoothstep(.0,-.05,-v.y));
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
