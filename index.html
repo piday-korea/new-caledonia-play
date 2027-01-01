@@ -17,6 +17,7 @@ svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #top{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));top:calc(12px + var(--st));display:flex;gap:10px;align-items:flex-start;pointer-events:none}
 #top button{pointer-events:auto}#where{flex:1;text-shadow:0 1px 6px rgba(0,20,40,.75)}#where b{display:block;font-weight:800;font-size:19px;line-height:1.25}#where span{font-size:14px}
 kbd{display:none;font:800 13px/1 'Gothic A1',sans-serif}.r{position:relative}#act #bBag{grid-column:2}
+#reel{left:50%;transform:translateX(-50%);bottom:calc(178px + var(--sb));width:min(300px,56vw);text-align:center;font-weight:700;font-size:14px;text-shadow:0 1px 4px #000;pointer-events:none}#reel div{height:14px;border-radius:7px;background:rgba(14,16,17,.65);overflow:hidden;margin-bottom:5px}#reel i{display:block;height:100%;background:#7ed08a;transform-origin:left;transform:scaleX(0)}#reel.hot i{background:#ff5a3a}
 #do{right:max(16px,env(safe-area-inset-right));bottom:calc(332px + var(--sb));min-height:54px;padding:0 20px;border-radius:5px;background:#fff;color:var(--deep);font-weight:800;display:flex;align-items:center;gap:9px;box-shadow:0 2px 14px rgba(0,20,40,.35)}#do.no{background:rgba(14,16,17,.75);color:#fff;font-weight:700}#do.no kbd{display:none}#do:active{background:var(--hot);color:#16191b}
 #bag .two{flex:1;overflow-y:auto;touch-action:pan-y;padding:0 16px calc(24px + var(--sb));display:grid;grid-template-columns:minmax(0,1fr);gap:26px;align-content:start;max-width:1180px;width:100%;margin:0 auto}#bag h3{margin:26px 0 10px;font-size:19px;font-weight:800}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;align-content:start}.grid>p{grid-column:1/-1;margin:0}.cell{background:#25292b;border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.cell.held{background:#fff;color:var(--deep)}#bag .two>div>h3:first-child{margin-top:0}.cell p{margin:0;font-size:14px;line-height:1.35}#bGo:disabled{background:#8fa3ad}.cell b{font-weight:800}.cell button{min-height:44px;width:100%;border-radius:10px;background:rgba(255,255,255,.14);font-weight:700;font-size:15px}.cell.held button{background:var(--deep);color:#fff}
@@ -74,6 +75,7 @@ details{font-size:13.5px;margin-top:8px}summary{min-height:32px;cursor:pointer}d
 <button class="r" id="bUp" aria-label="점프 또는 떠오르기"><svg viewBox="0 0 24 24"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
 <button class="r" id="bRun" aria-label="달리기"><svg viewBox="0 0 24 24"><path d="m5 5 7 7-7 7M12 5l7 7-7 7"/></svg><kbd>E</kbd></button>
 <button class="r" id="shot" aria-label="사진 찍기"><svg viewBox="0 0 24 24" style="width:34px;height:34px"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.7"/></svg><kbd>F</kbd></button></div></div>
+<div class="hud" id="reel" hidden><div><i></i></div><span></span></div>
 <button class="hud" id="do" hidden><kbd>R</kbd><span></span></button>
 <div class="hud" id="toast" role="status"></div><div id="flash"></div>
 <div id="card" hidden><img alt=""><b></b><p></p><button>계속 탐험하기<kbd>스페이스</kbd></button></div>
