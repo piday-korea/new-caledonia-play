@@ -138,7 +138,7 @@ export class Wild{
    want(64,this.rb,false,2,'B');want(18,this.rs,true,2,'s')
    for(const[k,c]of this.cells){const ci=Math.floor(P.x/c.S),cj=Math.floor(P.z/c.S);if(abs(c.i-ci)>c.R+1||abs(c.j-cj)>c.R+1){c.a.forEach(o=>this.kill(o));this.cells.delete(k)}}}
   if(fast&&this.cells.size){for(const c of this.cells.values())c.a.forEach(o=>this.kill(o));this.cells.clear()}
-  for(const o of this.animals){if(o.dead)continue;live.push(o);const d=hypot(o.x-P.x,o.z-P.z,(o.y||0)-P.y);o.d=d;const vis=d<max(16,min(420,o.a.R*330));o.m.visible=vis;if(o.down){o.down+=dt;if(o.down>300){this.kill(o);continue}o.fa=min(1,(o.fa||0)+dt*2.4);const r=o.a.form=='quad'?o.a.p.H*.2:o.a.R*.25;o.y=this.w.height(o.x,o.z);o.m.position.set(o.x-origin.x,o.y+r*o.fa,o.z-origin.z);o.m.rotation.set(0,o.yaw,o.fa*1.5,'YXZ');continue}if(vis||o.a.form=='soar')this.move(o,dt,t,P,d)}
+  for(const o of this.animals){if(o.dead)continue;live.push(o);const d=hypot(o.x-P.x,o.z-P.z,(o.y||0)-P.y);o.d=d;const vis=d<max(16,min(420,o.a.R*330));o.m.visible=vis;if(o.down){o.down+=dt;if(o.down>300){this.kill(o);continue}o.fa=min(1,(o.fa||0)+dt*2.4);const r=o.a.form=='quad'?o.a.p.H*.2:o.a.R*.25;{const g=max(-.1,this.w.height(o.x,o.z));o.vf=(o.vf||0)+9*dt;o.y=o.y>g+.05?max(g,o.y-o.vf*dt):g}o.m.position.set(o.x-origin.x,o.y+r*o.fa,o.z-origin.z);o.m.rotation.set(0,o.yaw,o.fa*1.5,'YXZ');continue}if(vis||o.a.form=='soar')this.move(o,dt,t,P,d)}
   this.animals=live.filter(o=>!o.dead)}
  steer(o,w,k){o.yaw+=atan2(sin(w-o.yaw),cos(w-o.yaw))*min(1,k)}
  move(o,dt,t,P,d){const a=o.a,f=a.form,p=a.p,w=this.w,ch=o.m.children;o.t+=dt;let pit=0,rol=0;const wing=(v,am,b=0)=>{for(const c of ch)if(c.userData.role=='wing')c.rotation.z=c.userData.s*(sin(o.t*v+o.i)*am+b)}

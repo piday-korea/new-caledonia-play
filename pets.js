@@ -16,6 +16,7 @@ export class Pets{
  catch(o){if(this.carried.length>=CARRY){this.say(`도마뱀은 ${CARRY}마리까지 데리고 다닐 수 있습니다. 사육장을 지어 넣어 주세요`,2800);return}this.gat.wild.kill(o);const p={id:this.id++,k:o.k,x:Math.random()<.5?'f':'m',n:'',g:Math.random()<.7?1:.4+.5*Math.random(),f:.6,c:null};this.list.push(p);this.save();this.say(`${o.a.n} ${p.x=='f'?'암컷':'수컷'}을 잡았습니다${this.list.length==1?'. 사육장을 지으면 키울 수 있습니다':''}`,2800);return p}
  put(p,c){if(c!=null&&this.at(c).length>=CAGE){this.say(`사육장 하나에 ${CAGE}마리까지 살 수 있습니다`,1800);return}if(c==null&&this.carried.length>=CARRY){this.say('더 데리고 다닐 수 없습니다',1800);return}p.c=c;this.save()}
  free(p,P){this.list.splice(this.list.indexOf(p),1);this.save();this.gat.wild.spawn(p.k,P.x+sin(P.yaw)*1.2,P.z+cos(P.yaw)*1.2,{a:[]},p.id)}
+ move(a,b){for(const p of this.at(a))p.c=b;for(const k in this.brood)if(k.startsWith(a+'/')){this.brood[b+k.slice(a.length)]=this.brood[k];delete this.brood[k]}this.save()}
  raze(b){const c=this.key(b);for(const p of this.at(c))p.c=null;this.save()}
  // 먹일 수 있는 것: 곤충은 모두, 열매는 도마뱀붙이만
  food(p){const I=this.gat.items;if(I.insect)return 'insect';if(WILD[p.k].form=='gecko')return Object.keys(I).find(k=>k.startsWith('f_'));return null}
