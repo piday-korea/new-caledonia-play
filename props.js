@@ -3,6 +3,7 @@ import {fishParts,fishMat} from './fish.js'
 import {WILD} from './species.js'
 const SCH=['blueline','damsel1','convict','sergeant','chromis','goatfish','moonwrasse']
 import * as T from './three.min.js'
+import {kaz} from './kaz.js'
 import {origin,hash,toX,toZ,U,waterFn} from './world.js'
 const S=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m})
 const add=(g,geo,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=o.receiveShadow=true;g.add(o);return o}
@@ -12,11 +13,6 @@ const wood=()=>canv(128,256,(g,w,h)=>{g.fillStyle='#6b4f36';g.fillRect(0,0,w,h);
 // 산호 표면: 구불구불한 골(1) 또는 오돌토돌한 돌기(0)
 const coral=b=>canv(256,256,(g,w,h)=>{const d=g.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=i/w*6.283,v=j/h*6.283;let q=b?Math.sin(9*u+2.4*Math.sin(3*v+Math.sin(2*u))+1.6*Math.sin(5*v))*Math.cos(3*v+2*Math.sin(4*u+1.2*Math.sin(3*v))):Math.sin(22*u+Math.sin(5*v))*Math.sin(22*v+Math.sin(4*u));q=255*(b?Math.min(1,Math.abs(q)*1.6):Math.max(0,q));const o=(j*w+i)*4;d.data[o]=d.data[o+1]=d.data[o+2]=q;d.data[o+3]=255}g.putImageData(d,0,0)})
 let TH,WD
-function kaz(R,H,big){TH||=new T.MeshStandardMaterial({map:thatch(),roughness:1});WD||=new T.MeshStandardMaterial({map:wood(),roughness:.95});const g=new T.Group,w=1.55
- add(g,new T.CylinderGeometry(R*1.12,R*1.18,.5,28),S(0x8a7f72,1),0,.0);add(g,new T.CylinderGeometry(R*.93,R*.95,w,28,1,true),WD,0,w/2+.2)
- const P=[[R*1.13,w-.35],[R*1.08,w+.05],[R*.80,w+H*.28],[R*.46,w+H*.62],[R*.16,w+H*.93],[.1,w+H]].map(a=>new T.Vector2(...a));add(g,new T.LatheGeometry(P,32),TH).material.side=T.DoubleSide
- add(g,new T.BoxGeometry(.95,1.35,.12),S(0x15100c,1),0,.9,R*.95);for(const s of[-1,1])add(g,new T.BoxGeometry(.34,1.65,.16),WD,s*.66,1,R*.97);add(g,new T.BoxGeometry(1.75,.22,.2),WD,0,1.72,R*.97)
- if(big){const f=new T.Group;const sh=[[0,.05],[.5,.08],[.9,.05],[1.15,.22],[1.5,.24],[1.8,.07],[2.2,.05],[3.1,.01]].map(a=>new T.Vector2(a[1],a[0]));add(f,new T.LatheGeometry(sh,10),WD).scale.z=.45;f.position.y=w+H-.1;g.add(f)}return g}
 function lighthouse(){const g=new T.Group,w=S(0xf1efe8,.55),d=S(0x3a4148,.5,.3);const P=[[4.6,0],[4.6,1.2],[3.9,1.6],[3.6,8],[3.0,20],[2.55,34],[2.35,45],[2.6,46],[3.3,47.2],[3.3,47.7],[2.1,47.7],[2.1,50]].map(a=>new T.Vector2(...a));add(g,new T.LatheGeometry(P,16),w);for(let i=0;i<9;i++)add(g,new T.BoxGeometry(.7,1.2,.3),d,0,5+i*4.6,3.75-i*.155);for(let i=0;i<5;i++)add(g,new T.TorusGeometry(3.35-i*.2,.06,5,20),w,0,12+i*8,0,Math.PI/2);for(const y of[48.4,49])add(g,new T.TorusGeometry(3.2,.045,5,24),d,0,y,0,Math.PI/2);for(let i=0;i<16;i++){const a=i/16*6.283;add(g,new T.CylinderGeometry(.03,.03,1.3,4),d,Math.cos(a)*3.2,48.4,Math.sin(a)*3.2)}
  add(g,new T.CylinderGeometry(1.7,1.7,3,12),new T.MeshStandardMaterial({color:0xbfdde4,roughness:.05,metalness:.1,emissive:0xffe2a0,emissiveIntensity:.15}),0,51.5);for(let i=0;i<12;i++){const a=i/12*6.283;add(g,new T.CylinderGeometry(.05,.05,3,4),d,Math.cos(a)*1.72,51.5,Math.sin(a)*1.72)}add(g,new T.SphereGeometry(1.95,16,8,0,6.283,0,1.57),d,0,53,0).scale.y=.85;add(g,new T.CylinderGeometry(.05,.12,1.6,6),d,0,55.2)
  const r=S(0xa8412e,.8);for(const[x,z]of[[17,6],[18,-10]]){add(g,new T.BoxGeometry(11,3.4,7),w,x,1.4,z);const c=add(g,new T.ConeGeometry(7.4,2.4,4,1),r,x,4.3,z,0,Math.PI/4);c.scale.z=.72}return g}
@@ -31,19 +27,19 @@ export function plane(){const g=new T.Group,w=S(0xf3f1ea,.3,.1),r=S(0xc8402c,.35
  for(const[x,z]of[[-.85,.2],[.85,.2],[0,1.9]]){add(g,new T.CylinderGeometry(.21,.21,.13,14),d,x,-1.05,z,0,0,Math.PI/2);add(g,new T.CylinderGeometry(.035,.035,.85,5),w,x*.7,-.7,z,0,0,x*.5)}
  const p=new T.Group;p.position.z=2.55;for(const s of[0,1])add(p,new T.BoxGeometry(.12,1.9,.03),d,0,0,0,0,.3,s*Math.PI/2);add(p,new T.ConeGeometry(.14,.3,12),r,0,0,.1,Math.PI/2);const disc=add(p,new T.CircleGeometry(.98,28),new T.MeshBasicMaterial({color:0x777777,transparent:true,opacity:.13,side:T.DoubleSide,depthWrite:false}));disc.castShadow=false;g.add(p);g.userData.prop=p;return g}
 export const LM=[[ 'lighthouse',166.4677,-22.4774,lighthouse,26],['tjibaou',166.4822,-22.2566,tjibaou,90,.9],
- ['case',167.1262,-20.7812,()=>kaz(4.4,7.6,1),8,-2],['case',167.1265,-20.7809,()=>kaz(3,4.6),5,-2.4],['case',167.1258,-20.7809,()=>kaz(3,4.4),5,-1.6],
- ['case',164.9448,-20.6886,()=>kaz(4.6,8.2,1),8,-.5],['case',164.9445,-20.6889,()=>kaz(3,4.6),5,-.3],['case',164.9452,-20.6888,()=>kaz(2.8,4.4),5,-.9],
- ['case',167.8838,-21.5498,()=>kaz(4.4,7.4,1),8,-1.6],['case',167.8839,-21.5501,()=>kaz(2.9,4.5),5,-1.6],
- ['case',166.4428,-20.7056,()=>kaz(4.2,7.2,1),8,-1.2],['case',166.4430,-20.7059,()=>kaz(2.9,4.5),5,-1.2],
+ ['case',167.1262,-20.7812,()=>kaz(4.4,7.6,1),8,-2,{v:'lifou',R:4.4,H:7.6,big:1}],['case',167.1265,-20.7809,()=>kaz(3,4.6),5,-2.4,{v:'lifou',R:3,H:4.6,big:0}],['case',167.1258,-20.7809,()=>kaz(3,4.4),5,-1.6,{v:'lifou',R:3,H:4.4,big:0}],
+ ['case',164.9448,-20.6886,()=>kaz(4.6,8.2,1),8,-.5,{v:'hienghene',R:4.6,H:8.2,big:1}],['case',164.9445,-20.6889,()=>kaz(3,4.6),5,-.3,{v:'hienghene',R:3,H:4.6,big:0}],['case',164.9452,-20.6888,()=>kaz(2.8,4.4),5,-.9,{v:'hienghene',R:2.8,H:4.4,big:0}],
+ ['case',167.8838,-21.5498,()=>kaz(4.4,7.4,1),8,-1.6,{v:'mare',R:4.4,H:7.4,big:1}],['case',167.8839,-21.5501,()=>kaz(2.9,4.5),5,-1.6,{v:'mare',R:2.9,H:4.5,big:0}],
+ ['case',166.4460,-20.7149,()=>kaz(4.2,7.2,1),8,-1.2,{v:'ouvea',R:4.2,H:7.2,big:1}],['case',166.4462,-20.7152,()=>kaz(2.9,4.5),5,-1.2,{v:'ouvea',R:2.9,H:4.5,big:0}],
  ['rock',164.9555,-20.6783,()=>rock(38,58,2.2),0],['rock',164.9571,-20.6799,()=>rock(34,40,5),0],['rock',164.9600,-20.6812,()=>rock(70,62,7),0,1],['rock',164.9588,-20.6826,()=>rock(46,50,3.4),0,.6],
  ['rock',165.4366,-21.6160,()=>rock(15,27,4,0x6d6354),0],
  ['boat',167.4447,-22.6573,pirogue,0,.6],['boat',167.4441,-22.6565,pirogue,0,1.9],['boat',166.4405,-20.7040,pirogue,0,.3]]
-export class Props{constructor(w,scene,veg){this.w=w;this.scene=scene;this.o=LM.map(([k,lo,la,f,r,a=0])=>({k,x:toX(lo),z:toZ(la),f,r,a,m:null}));this.by=Object.groupBy?0:0;veg.off.push(...this.o.filter(o=>o.r).map(o=>[o.x,o.z,o.k=='case'?o.r+9:o.r]))}
+export class Props{constructor(w,scene,veg){this.w=w;this.scene=scene;this.o=LM.map(([k,lo,la,f,r,a=0,e])=>({...e,k,x:toX(lo),z:toZ(la),f,r,a,m:null}));this.by=Object.groupBy?0:0;veg.off.push(...this.o.filter(o=>o.r).map(o=>[o.x,o.z,o.k=='case'?o.r+9:o.r]))}
  update(t,px,pz,loaded){for(const o of this.o){const d=Math.hypot(o.x-px,o.z-pz);if(!o.m&&d<9000&&loaded(o.x,o.z)){if(o.k!='rock'&&o.k!='boat'&&this.w.height(o.x,o.z)<1.2)for(let r=4;r<400;r+=4){let hit=0;for(let a=0;a<6.28;a+=.4){const x=o.x+Math.cos(a)*r,z=o.z+Math.sin(a)*r;if(this.w.height(x,z)>1.6){o.x=x;o.z=z;hit=1;break}}if(hit)break}
     if(o.k=='boat')for(let r=0;r<400;r+=6){let hit=0;for(let a=0;a<6.28;a+=.5){const x=o.x+Math.cos(a)*r,z=o.z+Math.sin(a)*r,h=this.w.height(x,z);if(h<-1.2){o.x=x;o.z=z;hit=1;break}}if(hit)break}
     o.m=o.f();o.m.rotation.y=o.a;this.scene.add(o.m)}
-   if(o.m){o.m.visible=d<12000;let y=o.k=='boat'?Math.sin(t*1.1+o.a)*.06:o.k=='rock'?-3:this.w.height(o.x,o.z);if(o.k=='lighthouse'||o.k=='tjibaou')y=Math.max(y,1.5);o.m.position.set(o.x-origin.x,y,o.z-origin.z)}}}
- colliders(x,z){return this.o.filter(o=>o.m&&(o.x-x)**2+(o.z-z)**2<14400&&(o.k=='case'||o.k=='lighthouse')).map(o=>[o.x,o.z,o.k=='case'?o.r*.62:5])}}
+   if(o.m){o.m.visible=d<12000;let y=o.k=='boat'?Math.sin(t*1.1+o.a)*.06:o.k=='rock'?-3:o.vy??this.w.height(o.x,o.z);if(o.k=='lighthouse'||o.k=='tjibaou')y=Math.max(y,1.5);o.m.position.set(o.x-origin.x,y,o.z-origin.z)}}}
+ colliders(x,z){return this.o.filter(o=>o.m&&(o.x-x)**2+(o.z-z)**2<14400&&o.k=='lighthouse').map(o=>[o.x,o.z,5])}}
 // 바닷속: 바닥, 산호, 물고기, 수면
 export class Under{constructor(w,scene){this.w=w;const g=this.g=new T.Group;scene.add(g);g.visible=false
   const n=56;this.n=n;this.sz=150;const pg=this.pg=new T.PlaneGeometry(1,1,n,n);pg.rotateX(-Math.PI/2);const dp=new T.Float32BufferAttribute((n+1)*(n+1)*2,2);pg.setAttribute('dp',dp);const k=new T.Float32BufferAttribute((n+1)*(n+1)*3,3);pg.setAttribute('color',k)
