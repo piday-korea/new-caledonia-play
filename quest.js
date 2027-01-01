@@ -39,9 +39,9 @@ export const BOOK=[['첫걸음',[
  G('e3','가장 높은 곳','몽파니에의 해발 1,500m 위를 걸어서 오르세요.',s=>s.n('peak'),1,'bcoffee'),
  G('e4','깊은 곳','수심 12m까지 잠수하세요.',s=>s.n('deep'),12,'gcrab'),
  G('e5','폭풍을 견디다','사이클론이 지나갈 때까지 지붕 아래에서 버티세요.',s=>s.n('storm'),1,'bbird'),
- G('e6','어둠 속으로','동굴 안쪽의 상자를 찾으세요.',s=>s.n('cave'),1,{torch:3,salt:3}),
- G('e7','가라앉은 배','바닷속 난파선의 상자를 여세요.',s=>s.n('wreck'),1,'gsquid'),
- G('e8','붉은 산의 기억','버려진 니켈 광산의 상자를 찾으세요.',s=>s.n('mine'),1,{stone:10,log:6}),
+ G('e6','어둠 속으로','동굴 안쪽의 상자를 찾으세요. 이엥겐, 리푸, 마레, 일데팽 가까이에 있습니다.',s=>s.n('cave'),1,{torch:3,salt:3}),
+ G('e7','가라앉은 배','바닷속 난파선의 상자를 여세요. 누메아, 아메데, 부라이, 일데팽, 푸앵디미에 앞바다를 찾아보세요.',s=>s.n('wreck'),1,'gsquid'),
+ G('e8','붉은 산의 기억','버려진 니켈 광산의 상자를 찾으세요. 티오와 프로니 만 가까이에 있습니다.',s=>s.n('mine'),1,{stone:10,log:6}),
  G('e9','마을의 손님','카낙 마을을 찾아가 주민과 이야기하세요.',s=>s.n('talk'),1,{f_yam:2,f_taro:2}),
  G('e10','온 섬을 돌다','지도의 열일곱 곳을 모두 찾아가세요.',s=>s.seen(),17,'bougnac')]]]
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
