@@ -1,4 +1,5 @@
 // 도마뱀 키우기: 잡기, 사육장, 먹이, 성장, 번식. 시간은 게임 속 시간으로 흐르고, 굶겨도 죽지 않고 자라기만 멈춘다
+import {group} from './kinds.js'
 import {origin,hash} from './world.js'
 import {live} from './rig.js'
 import {WILD} from './species.js'
@@ -18,11 +19,13 @@ export class Pets{
  near(P){let b=null,bd=1.7;for(const o of this.gat.wild?.animals||[]){if(o.dead||!petty(o.k)||o.y>P.y+2.7||o.y<P.y-1)continue;const d=hypot(o.x-P.x,o.z-P.z);if(d<bd&&this.gat.clear(P,o.x,o.y,o.z,.45)){bd=d;b=o}}return b}
  catch(o){if(this.carried.length>=CARRY){this.say(`도마뱀은 ${CARRY}마리까지 데리고 다닐 수 있습니다. 사육장을 지어 넣어 주세요`,2800);return}this.gat.wild.kill(o);const p={id:this.id++,k:o.k,x:Math.random()<.5?'f':'m',n:'',g:Math.random()<.7?1:.4+.5*Math.random(),f:.6,c:null};this.list.push(p);this.save();this.say(`${o.a.n} ${p.x=='f'?'암컷':'수컷'}을 잡았습니다${this.list.length==1?'. 사육장을 지으면 키울 수 있습니다':''}`,2800);return p}
  put(p,c){if(c!=null&&this.at(c).length>=this.cap){this.say(`${this.T.b} 하나에 ${this.cap}마리까지 살 수 있습니다`,1800);return}if(c==null&&this.carried.length>=this.carry){this.say('더 데리고 다닐 수 없습니다',1800);return}p.c=c;this.save()}
+ // 데리고 있는 도마뱀을 요리 재료로
+ dish(p){if(!this.gat.put('lizard',1)){this.say('가방이 가득 찼습니다',1600);return}this.list.splice(this.list.indexOf(p),1);this.save();this.gat.got([['lizard',1]])}
  free(p,P){this.list.splice(this.list.indexOf(p),1);this.save();this.gat.wild.spawn(p.k,P.x+sin(P.yaw)*1.2,P.z+cos(P.yaw)*1.2,{a:[]},p.id)}
  move(a,b){for(const p of this.at(a))p.c=b;for(const k in this.brood)if(k.startsWith(a+'/')){this.brood[b+k.slice(a.length)]=this.brood[k];delete this.brood[k]}this.save()}
  raze(b){const c=this.key(b);for(const p of this.at(c))p.c=null;this.save()}
  // 먹일 수 있는 것: 곤충은 모두, 열매는 도마뱀붙이만
- food(p){const I=this.gat.items;if(I.insect)return 'insect';if(WILD[p.k].form=='gecko')return Object.keys(I).find(k=>k.startsWith('f_'));return null}
+ food(p){const I=this.gat.items;const b=group('insect').find(k=>I[k]);if(b)return b;if(WILD[p.k].form=='gecko')return Object.keys(I).find(k=>k.startsWith('f_'));return null}
  feed(p){const k=this.food(p);if(!k||p.f>.95)return false;this.gat.drop(k);p.f=min(1,p.f+.5);this.save();return true}
  care(h){for(const p of this.list){p.f=max(0,p.f-h/this.hunger);if(p.f>0&&p.g<1)p.g=min(1,p.g+h/this.grow)}
   for(const c of new Set(this.list.map(p=>p.c))){if(c==null)continue;const L=this.at(c);if(L.length>=this.cap)continue;for(const k of new Set(L.map(p=>p.k))){const q=c+'/'+k;if(!this.pair(L,k))continue;this.brood[q]=(this.brood[q]||0)+h;if(this.brood[q]>=this.brood1){this.brood[q]=0;const p={id:this.id++,k,x:Math.random()<.5?'f':'m',n:'',g:.1,f:.8,c,born:1};this.list.push(p);this.save();this.say(this.born(k),3600);break}}}

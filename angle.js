@@ -1,4 +1,5 @@
 // 낚싯대 낚시: 던지기, 찌 보기, 챔질, 줄 당기기
+import {FAMK} from './kinds.js'
 import * as T from './three.min.js'
 import {origin} from './world.js'
 import {WILD} from './species.js'
@@ -43,5 +44,5 @@ export class Angle{
   const r=this.r;if(r.material.opacity>0){s.rr+=dt*1.1;r.scale.setScalar(.1+s.rr);r.material.opacity=max(0,s.ro*(1-s.rr/1.3));r.position.set((s.p=='land'?s.cx:x)-origin.x,.03,(s.p=='land'?s.cz:z)-origin.z)}}
  ring(o){const s=this.s;s.ro=min(.8,o+.1);s.rr=0;this.r.material.opacity=s.ro}
  take(){const s=this.s,a=WILD[s.k],g=this.gat,cm=Math.max(3,Math.round(s.L*100)),old=this.best[s.k]||0,rec=cm>old,w=guard(s.k),t=w?null:loot({k:s.k,a});this.end();if(rec){this.best[s.k]=cm;try{localStorage.setItem('nc-angle',JSON.stringify(this.best))}catch{}}
-  if(cm>=100)g.quest?.hit('bigfish');g.quest?.hit('angled');let m=`${a.n} ${cm}cm`;if(s.keep)m+=', 산 채로 물통에 담았습니다';else if(w)m+=`. ${w.startsWith('멸종')?'멸종위기종':'보호종'}이라 바로 놓아주었습니다`;else if(t){const L=[];for(const[k,n]of Object.entries(t.get)){const q=k=='fish'?(cm>=100?4:cm>=55?2:1):n,p=g.put(k,q);if(p)L.push(p)}m+=L.length?(t.get.odd?'. 독이 있으니 조심하세요':''):'. 가방이 가득 차 놓아주었습니다'}if(rec&&old)m+=` (내 기록 ${old}cm를 넘었습니다)`;this.last=m;this.say(m,3600)}
+  if(cm>=100)g.quest?.hit('bigfish');g.quest?.hit('angled');let m=`${a.n} ${cm}cm`;if(s.keep)m+=', 산 채로 물통에 담았습니다';else if(w)m+=`. ${w.startsWith('멸종')?'멸종위기종':'보호종'}이라 바로 놓아주었습니다`;else if(t){const L=[];for(const[k,n]of Object.entries(t.get)){const q=FAMK[k]=='fish'?(cm>=100?4:cm>=55?2:1):n,p=g.put(k,q);if(p)L.push(p)}m+=L.length?(Object.keys(t.get).some(k=>FAMK[k]=='odd')?'. 독이 있으니 조심하세요':''):'. 가방이 가득 차 놓아주었습니다'}if(rec&&old)m+=` (내 기록 ${old}cm를 넘었습니다)`;this.last=m;this.say(m,3600)}
 }

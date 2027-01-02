@@ -1,10 +1,12 @@
 // 요리: 물 끓이기, 재료를 섞어 요리법 알아내기, 요리 효과
 import {ITEMS,ICON,mixed} from './gather.js'
-import {ING,TASTE,gen,idOf,isGen,parse} from './recipe.js'
+import {ING,TASTE,gen,idOf,isGen,parse,alias} from './recipe.js'
+import {KIN,group} from './kinds.js'
 import {PLANTS} from './species.js'
 // 재료 무리. 요리법은 무리로 적는다
 export const TAG={tuber:['참마, 타로, 카사바',['f_yam','f_taro','f_manioc']],banana:['바나나',['f_banana']],bread:['빵나무 열매',['f_breadfruit']],citrus:['라임이나 귤',['f_lime','f_mandarin']],coco:['코코넛',['coco']],cane:['사탕수수',['f_cane']],vanilla:['바닐라',['f_vanilla']],coffee:['커피 열매',['f_coffee']],papaya:['파파야',['f_papaya']],
  meat:['고기',['meat']],bird:['새고기',['bird']],fish:['물고기',['fish']],crab:['게와 새우',['crab']],shell:['조개와 고둥',['shell']],squid:['오징어와 문어',['squid']],urchin:['성게',['urchin']],cucumber:['해삼',['cucumber']],snail:['달팽이',['snail']],frog:['개구리',['frog']],snake:['바다뱀',['snake']],insect:['곤충',['insect']],salt:['소금',['salt']],rice:['쌀',['rice']],egg:['달걀',['egg']]}
+for(const t in TAG)if(KIN[t])TAG[t][1]=group(t)
 const used=new Set(Object.values(TAG).flatMap(t=>t[1]));TAG.fruit=['다른 열매',Object.keys(PLANTS).filter(k=>PLANTS[k].eat).map(k=>'f_'+k).filter(k=>!used.has(k))]
 const OF={};for(const t in TAG)for(const i of TAG[t][1])OF[i]=t
 export const WAY={grill:['굽기','모닥불에 바로 굽습니다'],boil:['끓이기','냄비와 물이 필요합니다'],steam:['잎에 싸서 찌기','묶을 덩굴 1개가 필요합니다'],mix:['버무리기','불에 익히지 않습니다']}
@@ -28,13 +30,13 @@ export const DISH={
 for(const k in DISH){const q=DISH[k];ITEMS['d_'+k]={n:q.n,eat:q.eat,b:q.b,t:q.t}}
 ITEMS.mush={n:'정체불명의 죽',eat:.15}
 // 저절로 만들어진 요리를 가방 물건으로 올린다. 이름표(id)에 방법과 재료가 다 들어 있어 저장에서도 되살아난다
-export function reg(id){if(ITEMS[id])return true;const q=isGen(id)&&gen(id);if(!q)return false;ITEMS[id]={n:q.n,eat:q.eat,b:q.b,t:q.t,r:q.r};ICON[id]=mixed(q.base,q.top);return true}
+export function reg(id){if(ITEMS[id])return true;const v=/^v_([a-z]+)_(.+)$/.exec(id);if(v){const q=DISH[v[1]],s=v[2].split('.');if(!q||!s.every(k=>ING[k]))return false;ITEMS[id]={n:alias(q.n,s),eat:q.eat,b:q.b,t:q.t};ICON[id]=ICON['d_'+v[1]];return true}const q=isGen(id)&&gen(id);if(!q)return false;ITEMS[id]={n:q.n,eat:q.eat,b:q.b,t:q.t,r:q.r};ICON[id]=mixed(q.base,q.top);return true}
 // 고른 재료가 요리법과 정확히 맞는지
 export function match(way,sel){const t=sel.map(i=>OF[i]||'?').sort().join(' ');return Object.keys(DISH).find(k=>DISH[k].w==way&&[...DISH[k].c].sort().join(' ')==t)}
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},ic=k=>{const d=el('div','ic');d.innerHTML=ICON[k]||'';return d}
 const WATER={fresh:'깨끗한 물',raw:'강물',sea:'바닷물'}
 export class Cook{
- constructor(gat,P,say){Object.assign(this,{gat,P,say});try{this.known=JSON.parse(localStorage.getItem('nc-dish'))||{}}catch{this.known={}}try{this.own=JSON.parse(localStorage.getItem('nc-dish2'))||{}}catch{this.own={}}for(const k in this.own)if(!reg(k))delete this.own[k];for(const k in gat.items)if(isGen(k)&&!reg(k))delete gat.items[k];this.way='grill';this.sel=[];P.bf=P.bf||{}}
+ constructor(gat,P,say){Object.assign(this,{gat,P,say});try{this.known=JSON.parse(localStorage.getItem('nc-dish'))||{}}catch{this.known={}}try{this.own=JSON.parse(localStorage.getItem('nc-dish2'))||{}}catch{this.own={}}for(const k in this.own)if(!reg(k))delete this.own[k];for(const k in gat.items)if(/^[gv][a-z]?_/.test(k)&&!reg(k))delete gat.items[k];this.way='grill';this.sel=[];P.bf=P.bf||{}}
  // 보상이나 이야기로 배운 요리법. 아직 만들어 본 것은 아니다
  learn(k){if(!this.known[k]){this.known[k]='hint';this.save()}this.say(`요리법을 배웠습니다: ${DISH[k].n}`,2600)}
  // 요리책: 아직 모르는 요리법 하나를 배운다
@@ -49,7 +51,7 @@ export class Cook{
  tick(dt){const P=this.P,s=[];for(const k in P.bf){P.bf[k]-=dt;if(P.bf[k]<=0){delete P.bf[k];continue}s.push(`${BUFF[k]} ${P.bf[k]>=60?Math.ceil(P.bf[k]/60)+'분':Math.ceil(P.bf[k])+'초'}`)}const t=s.join('  ');if(t!=this.ht){this.ht=t;$('buf').textContent=t}}
  open(){this.sel=this.sel.filter(i=>this.gat.items[i]);this.res=null;this.draw();$('cook').hidden=false}
  can(){const g=this.gat;if(!this.sel.length)return '재료를 골라 주세요';if(this.way=='boil'&&!g.tools.includes('pot'))return '냄비가 필요합니다';if(this.way=='boil'&&(!g.bottle.q||g.bottle.t=='sea'))return '물통에 물이 필요합니다';if(this.way=='steam'&&!g.items.vine)return '묶을 덩굴이 필요합니다';return ''}
- go(){if(this.can())return;const g=this.gat,k=match(this.way,this.sel),id=k?'d_'+k:idOf(this.way,this.sel),nw=k?!(this.known[k]>0):!this.own[id];reg(id);for(const i of this.sel)g.drop(i);if(this.way=='steam')g.drop('vine');if(this.way=='boil'&&!--g.bottle.q)g.bottle.t=null;const two=this.way=='grill'&&g.tools.includes('fry')?2:1;g.items[id]=(g.items[id]||0)+two;g.save();if(k)this.known[k]=(+this.known[k]||0)+1;else this.own[id]=(this.own[id]||0)+1;this.save();this.res={id,nw};this.sel=[];this.onmade?.(k||id,nw);this.draw()}
+ go(){if(this.can())return;const g=this.gat,k=match(this.way,this.sel),id=k?alias(DISH[k].n,this.sel)==DISH[k].n?'d_'+k:`v_${k}_${[...this.sel].sort().join('.')}`:idOf(this.way,this.sel),nw=k?!(this.known[k]>0):!this.own[id];reg(id);for(const i of this.sel)g.drop(i);if(this.way=='steam')g.drop('vine');if(this.way=='boil'&&!--g.bottle.q)g.bottle.t=null;const two=this.way=='grill'&&g.tools.includes('fry')?2:1;g.items[id]=(g.items[id]||0)+two;g.save();if(k)this.known[k]=(+this.known[k]||0)+1;else this.own[id]=(this.own[id]||0)+1;this.save();this.res={id,nw};this.sel=[];this.onmade?.(k||id,nw);this.draw()}
  // 직접 만든 요리에 드는 재료가 가방에 다 있는지
  refill(id){const{sel}=parse(id),g=this.gat.items,n={};for(const k of sel){n[k]=(n[k]||0)+1;if((g[k]||0)<n[k])return null}return sel}
  fill(k){const g=this.gat.items,use={},s=[];for(const t of DISH[k].c){const i=TAG[t][1].find(i=>(g[i]||0)>(use[i]||0));if(!i)return null;use[i]=(use[i]||0)+1;s.push(i)}return s}
@@ -57,7 +59,7 @@ export class Cook{
   $('ckt').textContent='요리'
   const ways=el('div','ways');for(const w in WAY)ways.append(btn(WAY[w][0],()=>{this.way=w;this.res=null;this.draw()},w==this.way?'on':''))
   const slots=el('div','slots');for(let i=0;i<4;i++){const k=this.sel[i],b=btn('',()=>{if(k){this.sel.splice(i,1);this.draw()}},k?'':'no');if(k){b.append(ic(k));b.setAttribute('aria-label',ITEMS[k].n+' 빼기')}slots.append(b)}
-  const why=this.can(),go=btn(why||'요리하기',()=>this.go(),'go',why),out=el('div','res');if(this.res){const r=this.res,a=ITEMS[r.id],d=DISH[r.id.slice(2)],q=isGen(r.id)&&gen(r.id);out.append(ic(r.id),el('div'));out.lastChild.append(el('b','',(r.nw?(d?'새 요리법! ':'새 요리! '):'')+a.n),el('p','',q?`${TASTE[q.q]}. ${q.d}${q.b?` (${BUFF[q.b]} ${Math.round(q.t/6)/10}분)`:''}`:d?d.d+(d.b?` (${BUFF[d.b]} ${Math.round(d.t/60)}분)`:''):''))}
+  const why=this.can(),go=btn(why||'요리하기',()=>this.go(),'go',why),out=el('div','res');if(this.res){const r=this.res,a=ITEMS[r.id],d=DISH[r.id.split('_')[1]],q=isGen(r.id)&&gen(r.id);out.append(ic(r.id),el('div'));out.lastChild.append(el('b','',(r.nw?(d?'새 요리법! ':'새 요리! '):'')+a.n),el('p','',q?`${TASTE[q.q]}. ${q.d}${q.b?` (${BUFF[q.b]} ${Math.round(q.t/6)/10}분)`:''}`:d?d.d+(d.b?` (${BUFF[d.b]} ${Math.round(d.t/60)}분)`:''):''))}
   const pan=el('div','grid');const use={};for(const i of this.sel)use[i]=(use[i]||0)+1;const L=Object.keys(ITEMS).filter(k=>g.items[k]&&ING[k]);for(const k of L){const m=g.items[k]-(use[k]||0),b=btn('',()=>{if(this.sel.length<4&&m>0){this.sel.push(k);this.res=null;this.draw()}},'cell',m<1||this.sel.length>3);b.append(ic(k),el('b','',`${ITEMS[k].n} ${m}`));pan.append(b)}if(!L.length)pan.append(el('p','','요리할 재료가 없습니다. 열매를 따거나 물고기를 잡아 오세요.'))
   const wt=el('div','wt'),b=g.bottle;wt.append(ic('bottle'),el('span','',`물통: ${this.water}`));if(b.q&&b.t!='fresh')wt.append(btn(b.t=='sea'?'끓여서 소금 만들기':'끓이기',()=>this.boil(),'sm',!g.tools.includes('pot')))
   left.replaceChildren(ways,el('p','tip',WAY[this.way][1]),slots,go,...(this.res?[out]:[]),wt,el('h3','','가진 재료'),pan)

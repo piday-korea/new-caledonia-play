@@ -6,6 +6,7 @@ import {ICON,mixed} from './icons.js'
 import {BUILD} from './props.js'
 import {PLANTS,WILD} from './species.js'
 import {loot,guard,inf,trapped} from './catch.js'
+import {KIN,NAME,FAMK,group} from './kinds.js'
 import {isle,zones} from './fauna.js'
 import {FIND} from './houses.js'
 export const ITEMS={stone:{n:'돌'},stick:{n:'나뭇가지'},log:{n:'통나무'},vine:{n:'덩굴'},coco:{n:'코코넛',eat:.5},fish:{n:'물고기',eat:.5},cooked:{n:'구운 물고기',eat:1},meat:{n:'고기',eat:.25},roast:{n:'구운 고기',eat:1},hide:{n:'가죽'},can:{n:'통조림',eat:.8},biscuit:{n:'비스킷',eat:.35},rice:{n:'쌀'},egg:{n:'달걀'},match:{n:'성냥'},med:{n:'약'},insect:{n:'곤충'},cucumber:{n:'해삼'},urchin:{n:'성게'},shell:{n:'조개와 고둥'},squid:{n:'오징어와 문어'},crab:{n:'게와 새우'},snail:{n:'달팽이'},frog:{n:'개구리'},snake:{n:'바다뱀'},bird:{n:'새고기'},odd:{n:'독 있는 생물'},salt:{n:'소금'},feather:{n:'깃털'},arrow:{n:'화살'},snare:{n:'올무'},trap:{n:'통발'},torch:{n:'횃불'},coin:{n:'옛 동전'}}
@@ -15,11 +16,12 @@ Object.assign(TOOLS,{net:{n:'잠자리채',d:'나비, 잠자리, 벌처럼 날�
  fry:{n:'프라이팬',f:1,d:'모닥불에 구우면 한 번에 두 접시씩 나옵니다.'},blanket:{n:'담요',f:1,d:'땅 위 어디서나 펴고 잘 수 있습니다. 비가 오면 지붕 아래에서 씁니다.'},flash:{n:'손전등',f:1,d:'L로 켜고 끕니다. 꺼지지 않고 오래갑니다.'},coat:{n:'우비',f:1,d:'비바람에 체력이 줄지 않습니다.'},radio:{n:'라디오',f:1,d:'지금 날씨가 언제 바뀌는지 알려 줍니다.'}})
 // 여러 번 만들어 쓰는 물건. n: 한 번에 만드는 수
 export const GOODS={stick:{n:'나뭇가지 4개',d:'통나무 하나를 쪼개 나뭇가지로 씁니다.',c:{log:1},q:4},arrow:{n:'화살 4개',d:'활로 쏩니다. 떨어진 화살은 다시 주울 수 있습니다.',c:{stick:1,stone:1},q:4},snare:{n:'올무',d:'땅에 놓고 기다리면 땅을 걷는 새와 작은 들짐승이 걸립니다.',c:{stick:1,vine:1},q:1},trap:{n:'통발',d:'물에 담가 두면 물고기와 게, 새우가 들어옵니다.',c:{stick:3,vine:2},q:1},torch:{n:'횃불',d:'밤길을 밝히고, 빛을 좋아하는 곤충을 불러 모읍니다.',c:{stick:1,vine:1},q:1}}
+for(const k in NAME)ITEMS[k]={...ITEMS[k],n:NAME[k],...(FAMK[k]=='meat'?{eat:.25}:FAMK[k]=='fish'?{eat:.5}:{})}
 for(const k in PLANTS){const e=PLANTS[k].eat;if(e)ITEMS['f_'+k]={n:e[0],eat:e[1]}}
 // 지을 수 있는 것. r: 필요한 빈터 반지름, sl: 허용 경사
 export const HOMES={fire:{n:'모닥불',d:'가까이 있으면 체력이 빨리 차고, 요리를 할 수 있습니다.',c:{stick:4,stone:5},r:.8,sl:.5},tent:{n:'움막',pk:1,d:'잠을 자고 아침을 맞을 수 있습니다. 걷어서 들고 다닐 수 있습니다.',c:{stick:6,vine:4},r:2,sl:.4},hut:{n:'통나무집',d:'안으로 들어가 잠을 잘 수 있는 튼튼한 집입니다. 여러 채 지을 수 있고, 마지막에 짓거나 잔 집이 체크포인트가 됩니다.',c:{log:10,stick:6,vine:6},r:3.6,sl:.22},fence:{n:'울타리',d:'이어 붙여 마당을 만듭니다.',c:{stick:3,log:1},r:.3,sl:.6},cage:{n:'사육장',pk:1,d:'잡은 도마뱀을 네 마리까지 키웁니다. 도마뱀을 넣은 채로 들고 다닐 수 있습니다.',c:{log:2,stick:4,vine:2},r:1.1,sl:.45}}
 // 가방에 적어 두는 재료 얻는 곳
-export const WHERE=[['vine','초록 덩굴이 감긴 나무나 낮은 덤불에서 R. 칼이 있으면 더 많이 얻습니다.'],['stone','땅에 떨어진 돌을 줍거나 돌곡괭이로 바위를 깹니다.'],['stick','바닥에서 줍거나, 도끼를 내려놓고 나무에서 R로 꺾습니다. 나무를 베어도 나오고 통나무를 쪼개도 됩니다.'],['log','돌도끼를 손에 들고 나무를 벱니다.'],['hide','사슴, 멧돼지, 소, 굴토끼를 사냥해 손질합니다.'],['bird','활로 쏘거나 올무를 놓아 잡습니다.'],['fish','창이나 낚싯대로 잡고, 통발로도 잡습니다.'],['crab','바닷가와 물속에서 R. 통발로도 잡습니다.'],['rice','쌀, 달걀, 통조림과 프라이팬, 담요는 마을 집 안에 있습니다.'],['salt','물통에 담은 바닷물을 모닥불에서 끓입니다.']]
+export const WHERE=[['vine','초록 덩굴이 감긴 나무나 낮은 덤불에서 R. 칼이 있으면 더 많이 얻습니다.'],['stone','땅에 떨어진 돌을 줍거나 돌곡괭이로 바위를 깹니다.'],['stick','바닥에서 줍거나, 도끼를 내려놓고 나무에서 R로 꺾습니다. 나무를 베어도 나오고 통나무를 쪼개도 됩니다.'],['log','돌도끼를 손에 들고 나무를 벱니다.'],['hide','사슴, 멧돼지, 소, 굴토끼를 사냥해 손질합니다.'],['bird','활로 쏘거나 올무를 놓아 잡습니다.'],['fish','창이나 낚싯대로 잡고, 통발로도 잡습니다.'],['crab','바닷가와 물속에서 R. 통발로도 잡습니다.'],['lizard','잡은 도마뱀을 가방에서 보기로 열어 요리 재료로 씁니다.'],['rice','쌀, 달걀, 통조림과 프라이팬, 담요는 마을 집 안에 있습니다.'],['salt','물통에 담은 바닷물을 모닥불에서 끓입니다.']]
 export const CAP=60
 const store=(k,d)=>{try{return JSON.parse(localStorage.getItem('nc-'+k))??d}catch{return d}},keep=(k,v)=>{try{localStorage.setItem('nc-'+k,JSON.stringify(v))}catch{}}
 const MIN=60000,LIFE={s:10*MIN,k:10*MIN,r:20*MIN,t:20*MIN,b:5*MIN,c:10*MIN,f:10*MIN,x:20*MIN,h:40*MIN}   // 다시 생기는 시간
@@ -75,13 +77,15 @@ export class Gather{
  get total(){return Object.values(this.items).reduce((a,b)=>a+b,0)}
  save(){keep('bag',{items:this.items,tools:this.tools,held:this.held,packs:this.packs,bottle:this.bottle})}
  add(k,n){const m=Math.min(n,this.cap-this.total);if(m<=0){this.say('가방이 가득 찼습니다. Q로 열어 비워 주세요');return 0}this.items[k]=(this.items[k]||0)+m;this.save();this.say(`${ITEMS[k].n} +${m}`,1500);return m}
- drop(k){if(this.items[k]){if(!--this.items[k])delete this.items[k];this.save()}}
+ // 무리 이름(고기, 물고기, 곤충)으로 물으면 그 무리를 모두 센다
+ num(k){let n=this.items[k]||0;if(KIN[k])for(const i of group(k))if(i!=k)n+=this.items[i]||0;return n}
+ drop(k){if(!this.items[k]&&KIN[k])k=group(k).find(i=>this.items[i])||k;if(this.items[k]){if(!--this.items[k])delete this.items[k];this.save()}}
  can(k){return !TOOLS[k].f&&!this.tools.includes(k)&&Object.entries(TOOLS[k].c).every(([i,n])=>(this.items[i]||0)>=n)}
  craft(k){if(!this.can(k))return false;for(const[i,n]of Object.entries(TOOLS[k].c)){this.items[i]-=n;if(!this.items[i])delete this.items[i]}this.tools.push(k);if(k!='pack'&&k!='pot')this.held=k;this.save();return true}
  make(k){const g=GOODS[k];if(!this.has(g.c)||this.total+g.q>this.cap+Object.values(g.c).reduce((a,b)=>a+b,0))return false;for(const[i,n]of Object.entries(g.c)){this.items[i]-=n;if(!this.items[i])delete this.items[i]}this.items[k]=(this.items[k]||0)+g.q;this.save();return true}
  get boat(){return this.tools.includes('boat')}
  // ── 짓기
- has(c){return Object.entries(c).every(([i,n])=>(this.items[i]||0)>=n)}
+ has(c){return Object.entries(c).every(([i,n])=>this.num(i)>=n)}
  startPlan(k,pack,c){this.endPlan();const g=BUILD[k]();g.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=false;o.material=this.okM}});this.scene.add(g);this.plan={k,g,pack,c,turn:0,ok:false}}
  endPlan(){if(this.plan){this.scene.remove(this.plan.g);this.plan=null}}
  // 지을 자리의 기준 높이와 가능 여부
