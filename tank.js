@@ -3,14 +3,13 @@ import * as T from './three.min.js'
 import {origin,hash} from './world.js'
 import {WILD} from './species.js'
 import {BUILD} from './props.js'
-import {HOMES,ICON} from './gather.js'
+import {HOMES} from './gather.js'
 import {make} from './fauna.js'
 import {guard,loot} from './catch.js'
 import {Pets} from './pets.js'
 const {sin,cos,min,hypot}=Math
 const W=.9,D=.42,Y0=.52,Y1=1.34,SAND=Y0+.07,AN=[-.5,-.1]      // 안쪽 반너비, 반깊이, 바닥과 수면 높이, 말미잘 자리
 HOMES.tank={n:'어항',pk:1,d:'산 채로 잡은 물고기를 여덟 마리까지 키웁니다. 통나무집 안에도 놓을 수 있고, 물고기를 넣은 채로 들고 다닐 수 있습니다.',c:{log:2,stone:6,vine:2},r:1.15,sl:.45}
-ICON.tank=`<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#2f7ea5" d="M5 15h38v22H5z"/><path fill="#d8c08a" d="M5 32h38v5H5z"/><path fill="#f08a2c" d="M14 23c5-7 13-7 17 0-4 7-12 7-17 0z"/><path fill="#f08a2c" d="m30 23 7-5v10z"/><path fill="#fff" d="M21 18.4h3v9.2h-3z"/><path stroke="#8a6541" stroke-width="3" fill="none" d="M5 10v32M43 10v32M4 38h40"/><path stroke="#cfe6ee" stroke-width="2" d="M5 13h38"/></svg>`
 // 작은 물고기만 산다. 곰치처럼 길거나 멸종위기종, 보호종은 넣을 수 없다
 const NO=['garden','moray']
 export const fits=k=>{const a=WILD[k];return !!a&&a.form=='fish'&&a.p.L<=.5&&!NO.includes(k)&&!guard(k)}
