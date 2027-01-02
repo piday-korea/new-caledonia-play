@@ -1,6 +1,7 @@
 // 카낙 마을: 안으로 들어갈 수 있는 전통 집, 주민, 인사(라 쿠튐), 물물교환, 요리 배우기
 // 큰집은 초대받은 사람만 들어간다. 족장에게 선물을 드리고 인사한 뒤에 문이 열린다.
 import * as T from './three.min.js'
+import {Man,cloth,bend} from './man.js'
 import {GLTFLoader} from './loaders.min.js'
 import {origin,hash} from './world.js'
 import {LOW} from './spaces.js'
@@ -21,13 +22,13 @@ async function repaint(c,n,o){const i=await img(`data/${c}_${n}.webp`),w=i.width
  g.putImageData(D,0,0);const t=new T.CanvasTexture(k);t.colorSpace=T.SRGBColorSpace;t.flipY=true;t.anisotropy=4;return t}
 // 곱슬머리
 function curls(r,seed,grey){const g=new T.IcosahedronGeometry(1,5),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.1*fb(x*9+seed,y*9+z*7)+.06*sin(x*31)*sin(y*29+seed)*sin(z*33);p.setXYZ(i,x*k*r,y*k*r,z*k*r)}g.computeVertexNormals();return new T.Mesh(g,new T.MeshStandardMaterial({color:grey?0x5e5a56:0x17120f,roughness:1}))}
-export async function person(c,o){const g=await new GLTFLoader().loadAsync(`data/${c}.glb`),m=g.scene,[body,head]=await Promise.all([repaint(c,'body',o),repaint(c,'head',o)]),nm=n=>tl.load(`data/${c}_${n}.webp`);const ms={body:new T.MeshStandardMaterial({map:body,normalMap:nm('body_n'),roughness:.85}),head:new T.MeshStandardMaterial({map:head,normalMap:nm('head_n'),roughness:.6}),opacity:new T.MeshStandardMaterial({visible:false})};const root=new T.Group;root.add(m);m.scale.setScalar(.01*(o.s||1));const B={};m.traverse(q=>{if(q.isMesh){q.castShadow=q.receiveShadow=true;q.frustumCulled=false;q.material=ms[q.material.name.split('_').pop()]||ms.body}if(q.isBone||/^Bip01/.test(q.name))B[q.name]=q})
+export async function person(c,o){const g=await new GLTFLoader().loadAsync(`data/${c}.glb`),m=g.scene,[body,head]=await Promise.all([repaint(c,'body',o),repaint(c,'head',o)]),nm=n=>tl.load(`data/${c}_${n}.webp`);const ms={body:cloth(new T.MeshStandardMaterial({map:body,normalMap:nm('body_n'),roughness:.85}),'body'),head:cloth(new T.MeshStandardMaterial({map:head,normalMap:nm('head_n'),roughness:.6}),'head'),opacity:new T.MeshStandardMaterial({visible:false})};const root=new T.Group;root.add(m);m.scale.setScalar(.01*(o.s||1));const B={};m.traverse(q=>{if(q.isMesh){q.castShadow=q.receiveShadow=true;q.frustumCulled=false;q.material=ms[q.material.name.split('_').pop()]||ms.body}if(q.isBone||/^Bip01/.test(q.name))B[q.name]=q})
  for(const a of g.animations)for(const k of a.tracks)if(/Bip01\.position$/.test(k.name))for(let i=0;i<k.values.length;i+=3){k.values[i]=0;k.values[i+2]=0}
  const mix=new T.AnimationMixer(m),act=mix.clipAction(g.animations.find(a=>a.name=='idle'));act.play();mix.update(.01+hash(o.seed,1)*3);root.updateMatrixWorld(true);const hd=new T.Vector3;B.Bip01_Head.getWorldPosition(hd);const hair=curls(1,o.seed,o.grey);hair.scale.set(.09,.1,.104);hair.position.set(hd.x,hd.y+(c=='f'?.122:.118),hd.z-.03);root.add(hair);root.updateMatrixWorld(true);B.Bip01_Head.attach(hair)
  // 허리에 두른 천(마누)이나 넉넉한 긴 원피스
  const ct=canvas(512,512,(q,w,h)=>FLOWER(q,w,h,o.cl[0],o.cl[1],44,1.15));ct.repeat.set(3,1.4);const dress=c=='f',Y=dress?[[1.34,.1],[1.27,.158],[1.16,.178],[.95,.215],[.7,.255],[.45,.29],[.3,.315]]:[[1.02,.165],[.9,.185],[.7,.195],[.55,.2]];if(dress||o.wrap){const q=new T.LatheGeometry(Y.map(a=>new T.Vector2(a[1],a[0]*(o.s||1))).reverse(),56),p=q.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=atan2(x,z),k=cl((1.1-y)/.8,0,1),f=1+.055*k*sin(a*9+1)+.03*k*sin(a*17);p.setXYZ(i,x*f*(dress?1.02:1.03),y,z*f*(dress?.86:.8)+(dress?.01:.015))}q.computeVertexNormals();const d=new T.Mesh(q,new T.MeshStandardMaterial({map:ct,roughness:.9,side:T.DoubleSide}));d.castShadow=d.receiveShadow=true;root.add(d)
   if(dress){const e=new T.TorusGeometry(.318,.014,6,56);const l=new T.Mesh(e,new T.MeshStandardMaterial({color:0xfaf4ea,roughness:.9}));l.rotation.x=PI/2;l.scale.set(1.02,.86,1.6);l.position.set(0,.3*(o.s||1),.01);root.add(l)}}
- return {root,mix,B}}
+ return {root,mix,B,man:new Man({root,m,bones:B,mats:[]},bend)}}
 // ── 대화와 거래
 export const GIFT=['f_yam','f_taro','f_coffee','f_vanilla','fish','crab','coco','f_banana','f_mango','f_papaya','f_bread','bird','coin']
 // [주는 것, 받는 것 또는 생활용품]
@@ -57,7 +58,7 @@ export class Village{
    if(v.d<160&&!this.busy)for(const p of v.ps)if(!p.m&&!p.ld){p.ld=this.busy=1;person(p.c,p.o).then(m=>{p.m=m;this.scene.add(m.root)}).catch(e=>console.warn(e)).finally(()=>{p.ld=0;this.busy=0});break}
    // 밤에는 큰집 화덕가에 모인다
    if(v.nt!==night&&(v.nt==null||v.d>24)){v.nt=night;v.ps.forEach((p,i)=>{if(night){const a=[PI*.62,-PI*.62,PI][i],r=v.big.R*.42;[p.x,p.z]=this.rot(v.big,sin(a)*r,cos(a)*r)}else{p.x=p.dx;p.z=p.dz}p.in=night;p.yaw0=null})}
-   for(const p of v.ps){if(!p.m)continue;const d=hypot(p.x-P.x,p.z-P.z);p.d=d;const r=p.m.root;r.visible=v.d<160;r.position.set(p.x-origin.x,p.in?v.big.y:this.w.height(p.x,p.z),p.z-origin.z);p.yaw0??=p.in?atan2(v.big.x-p.x,v.big.z-p.z):p.yaw;const want=d<7?atan2(P.x-p.x,P.z-p.z):p.yaw0,q=atan2(sin(want-r.rotation.y),cos(want-r.rotation.y));r.rotation.y+=q*min(1,(dt||1)*3);if(v.d<70)p.m.mix.update(dt);if(d<2.4&&(!this.near||d<this.near.d))this.near=p;if(d<.62&&d>1e-4&&P.mode=='walk'){P.x=p.x+(P.x-p.x)/d*.62;P.z=p.z+(P.z-p.z)/d*.62}}}
+   for(const p of v.ps){if(!p.m)continue;const d=hypot(p.x-P.x,p.z-P.z);p.d=d;const r=p.m.root;r.visible=v.d<160;r.position.set(p.x-origin.x,p.in?v.big.y:this.w.height(p.x,p.z),p.z-origin.z);p.yaw0??=p.in?atan2(v.big.x-p.x,v.big.z-p.z):p.yaw;const want=d<7?atan2(P.x-p.x,P.z-p.z):p.yaw0,q=atan2(sin(want-r.rotation.y),cos(want-r.rotation.y));r.rotation.y+=q*min(1,(dt||1)*3);if(v.d<70){p.m.mix.update(dt);if(d<25){r.updateMatrixWorld(true);p.m.man.still(dt,P,d)}}if(d<2.4&&(!this.near||d<this.near.d))this.near=p;if(d<.62&&d>1e-4&&P.mode=='walk'){P.x=p.x+(P.x-p.x)/d*.62;P.z=p.z+(P.z-p.z)/d*.62}}}
   this.in=dk;this.dim+=((dk?.5:1)-this.dim)*min(1,dt*3||1);if(this.on&&$('talk').hidden)this.on=null;if(this.on&&(!this.near||this.near!=this.on))this.close()}
  // 집 안 화덕 불빛 자리
  fire(P){for(const v of this.v)if(v.d<60)for(const h of v.huts)if(hypot(h.x-P.x,h.z-P.z)<h.R){const[x,z]=this.rot(h,0,h.R*.44);return [x,h.y+.75,z]}return null}
