@@ -9,5 +9,6 @@ export const ICON={}
 const LAY={1:[[0,0,1.25]],2:[[-.52,-.22,.95],[.5,.2,1]],3:[[-.55,-.3,.82],[.55,-.28,.82],[0,.36,.95]],4:[[-.05,-.62,.74],[-.68,.0,.76],[.66,-.02,.76],[.03,.5,.84]]},AT={pan:[.42,.62,.27],flan:[.5,.28,.2],pancake:[.5,.36,.25],pie:[.5,.44,.3],leaf:[.5,.5,.28],leafc:[.5,.5,.28],leafr:[.5,.5,.27],board:[.5,.46,.34],omelet:[.5,.44,.29],salad:[.5,.45,.28],rice:[.5,.38,.27],fried:[.5,.38,.27]}
 // 얹을 조각: 따로 그린 것, 없으면 그 재료의 가방 그림, 고기와 새는 무리의 것
 const spr=k=>ICON['q_'+k]?'q_'+k:FAMK[k]=='meat'||FAMK[k]=='bird'?'q_'+FAMK[k]:ICON[k]?k:'q_'+(FAMK[k]||'odd')
-const cut=(k,x,y,w)=>(ICON[k]||'').replace('<svg',`<svg x="${x.toFixed(3)}" y="${y.toFixed(3)}" width="${w.toFixed(3)}" height="${w.toFixed(3)}"`)
+// 화면 글꼴표의 svg 크기 규칙이 안쪽 그림까지 바꾸지 못하게 크기를 직접 못 박는다
+const cut=(k,x,y,w)=>(ICON[k]||'').replace('<svg',`<svg x="${x.toFixed(3)}" y="${y.toFixed(3)}" width="${w.toFixed(3)}" height="${w.toFixed(3)}" style="width:${w.toFixed(3)}px!important;height:${w.toFixed(3)}px!important;filter:none!important;margin:0!important"`)
 export function mixed(base,top){const tall=/^(mug|glass|jar)/.test(base),[cx,cy,r]=tall?[.66,.76,.2]:AT[base]||[.5,.42,.27],L=LAY[top.length]||[];return `<svg viewBox="0 0 1 1" aria-hidden="true">${tall?cut('b_'+base,-.02,-.02,.84):cut('b_'+base,0,0,1)}${L.map(([x,y,s],i)=>{const w=r*2*.72*s;return cut(spr(top[i]),cx+x*r-w/2,cy+y*r-w/2,w)}).join('')}</svg>`}
