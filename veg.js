@@ -2,14 +2,14 @@
 import * as T from './three.min.js'
 import {GLTFLoader} from './loaders.min.js'
 import {origin,hash,U,toLon,toLat} from './world.js'
-import {build,plantMat,plantTex,Green} from './plant.js'
+import {build,plantMat,plantTex,Green,HOLE} from './plant.js'
 const{abs}=Math
 const SP=['broad','broad2','niaouli','bush','araucaria','palm','fern','house','house2','block','mangro']
 // 멀리서 보이는 그림판에서의 칸 (집 3종은 그림판을 쓰지 않는다)
 const SLOT=t=>t==10?7:t
 const tl=new T.TextureLoader()
 const tex=(u,srgb=1)=>{const t=tl.load('data/'+u);t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
-export function wind(m,k){m.onBeforeCompile=s=>{s.uniforms.uTime=U.uTime;s.uniforms.uWind=U.uWind;s.vertexShader='uniform float uTime,uWind;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+export function wind(m,k){m.onBeforeCompile=s=>{s.uniforms.uTime=U.uTime;s.uniforms.uWind=U.uWind;s.uniforms.uHole=U.uHole;s.fragmentShader='uniform vec4 uHole;\n'+s.fragmentShader.replace('#include <alphatest_fragment>',HOLE+'\n#include <alphatest_fragment>');s.vertexShader='uniform float uTime,uWind;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 #ifdef USE_INSTANCING
  float wp=instanceMatrix[3].x*.3+instanceMatrix[3].z*.23;transformed.x+=sin(uTime*1.3+wp+position.y*.4)*${k.toFixed(3)}*(.8+uWind*1.6)*position.y+uWind*uWind*${(k*.8).toFixed(4)}*position.y;transformed.z+=cos(uTime*1.7+wp)*${(k*.6).toFixed(3)}*position.y;
 #endif`)};m.customProgramCacheKey=()=>'w'+k;return m}

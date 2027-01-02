@@ -201,10 +201,13 @@ const join=L=>{const g=new T.BufferGeometry,I=[];let n=0;for(const k of['positio
 const p0=c=>c,this_v=(G,p,n,u,v,c)=>G.v(p,n,u,v,c)
 // 재질. 잎은 뒤로 비치는 빛을 더하고, 가까이 지나가면 몸에 밀려 젖혀진다(U.uBody: 몸의 자리)
 U.uBody||={value:new T.Vector4(0,-999,0,0)}
+// 나무 위에 있을 때 카메라와 몸 사이의 잎을 비운다. uHole: 가슴 자리와 비우는 반지름(0이면 끔)
+U.uHole||={value:new T.Vector4}
+export const HOLE='if(uHole.w>0.){vec3 pV=-vViewPosition,hV=(viewMatrix*vec4(uHole.xyz,1.)).xyz;float hk=clamp(dot(pV,hV)/max(dot(hV,hV),.01),0.,1.),hn=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));if(length(pV-hV*hk)<uHole.w*(.72+.5*hn))discard;}'
 let TX=null
 export function plantTex(low,base='data/'){if(TX)return TX;const l=new T.TextureLoader,f=(n,s)=>{const t=l.load(base+n+(low?'_s':'')+'.webp');if(s)t.colorSpace=T.SRGBColorSpace;t.anisotropy=low?2:8;return t};return TX=[f('flora_c',1),f('flora_m')]}
 export function plantMat(low,fr,base){const[c,m]=plantTex(low,base),M=new T.MeshStandardMaterial({map:c,alphaMap:m,vertexColors:true,side:T.DoubleSide,alphaTest:.42,roughness:fr?.42:.74,bumpMap:low?null:m,bumpScale:fr?1.2:2.2})
- M.onBeforeCompile=s=>{Object.assign(s.uniforms,{uTime:U.uTime,uWind:U.uWind,uBody:U.uBody});s.vertexShader='attribute vec3 sw;varying float vLf;uniform float uTime,uWind;uniform vec4 uBody;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ M.onBeforeCompile=s=>{Object.assign(s.uniforms,{uTime:U.uTime,uWind:U.uWind,uBody:U.uBody,uHole:U.uHole});s.vertexShader='attribute vec3 sw;varying float vLf;uniform float uTime,uWind;uniform vec4 uBody;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  vLf=sw.y;
 #ifdef USE_INSTANCING
  vec3 ip=instanceMatrix[3].xyz;mat3 iM=mat3(instanceMatrix);float gs=.55+.45*sin(uTime*.37+ip.x*.021+ip.z*.017);float pw=(.35+uWind*1.7)*gs,ph=ip.x*.31+ip.z*.23;
@@ -214,9 +217,9 @@ export function plantMat(low,fr,base){const[c,m]=plantTex(low,base),M=new T.Mesh
  float tw=uTime*(3.1+uWind*4.5)+sw.z*3.+ph;mv+=(vec3(.35,1.,.3)*sin(tw)+vec3(.6,.1,-.5)*sin(tw*1.63+1.))*sw.y*(.25+uWind*1.5+bk*.8);
  transformed+=(mv*iM)/max(dot(iM[0],iM[0]),1e-4);
 #endif`);
-  s.fragmentShader='varying float vLf;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = .*;/,'float faceDirection = 1.0;')).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  s.fragmentShader='varying float vLf;uniform vec4 uHole;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = .*;/,'float faceDirection = 1.0;')).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  if(vLf>.0005)normal=normalize(mix(nonPerturbedNormal,normal,.12));`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 #if NUM_DIR_LIGHTS > 0
  if(vLf>.0005){vec3 Ld=directionalLights[0].direction,Vd=normalize(vViewPosition);float bt=pow(max(0.,dot(-Vd,Ld)),3.)*.5+.07;totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.05,1.1,.5)*directionalLights[0].color*bt*.22;}
-#endif`).replace('#include <alphatest_fragment>',`float fa=fwidth(diffuseColor.a);diffuseColor.a=clamp((diffuseColor.a-.42)/max(fa,.0001)+.5,0.,1.);if(diffuseColor.a<.5)discard;diffuseColor.a=1.;`)}
+#endif`).replace('#include <alphatest_fragment>',`if(vLf>.0005){${HOLE}}float fa=fwidth(diffuseColor.a);diffuseColor.a=clamp((diffuseColor.a-.42)/max(fa,.0001)+.5,0.,1.);if(diffuseColor.a<.5)discard;diffuseColor.a=1.;`)}
  M.customProgramCacheKey=()=>'pl'+(low?1:0);return M}
