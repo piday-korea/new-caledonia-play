@@ -20,6 +20,7 @@ export const BOOK=[['첫걸음',[
  G('b5','새 생명','사육장에서 새끼가 태어나게 하세요.',s=>s.born(),1,{insect:6,f_papaya:2}),
  G('b6','큰손','큰 가방을 만드세요.',s=>s.tool('pack'),1,'bmeat'),
  G('b8','빈집 탐색','마을 건물 안에서 생활용품을 다섯 개 찾으세요.',s=>s.n('home'),5,'frice'),
+ G('b9','작은 바다','어항을 짓고 산 물고기를 세 마리 넣으세요. 낚은 물고기가 올라올 때 R을 한 번 더 누르면 산 채로 담습니다.',s=>s.tanked(),3,{insect:5,shell:3}),
  G('b7','월척','낚싯대로 1m가 넘는 물고기를 낚으세요. 배를 타고 깊은 바다로 나가면 잘 걸립니다.',s=>s.n('bigfish'),1,'bcoco')]],
 ['섬의 요리사',[
  G('c1','요리 입문','요리법을 다섯 가지 알아내세요.',s=>s.dish(),5,{salt:4,f_lime:3}),
@@ -48,7 +49,7 @@ const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElemen
 export class Quest{
  constructor(x){Object.assign(this,x);let d={};try{d=JSON.parse(localStorage.getItem('nc-quest'))||{}}catch{}this.st=d.st||{};this.done=d.done||{};this.t=0
   const g=this.gat,put=g.put.bind(g),add=g.add.bind(g);g.put=(k,n)=>{const m=put(k,n);if(m)this.hit(k,m);return m};g.add=(k,n)=>{const m=add(k,n);if(m)this.hit(k,m);return m}
-  const s=this.st,all=()=>Object.keys(this.found());this.s={n:k=>s[k]||0,tool:k=>+this.gat.tools.includes(k),dish:()=>Object.keys(this.cook.known).filter(k=>this.cook.known[k]!=='hint').length,know:k=>+(this.cook.known[k]>0),caged:()=>this.pets.list.filter(p=>p.c!=null&&!String(p.c).startsWith('pk')).length,born:()=>this.pets.list.filter(p=>p.born).length,photo:()=>all().length,pic:k=>+!!this.found()[k],redpic:()=>all().filter(k=>k in RED).length,nightpic:()=>all().filter(k=>this.info(k)?.act=='N').length,seen:()=>this.seen().length}}
+  const s=this.st,all=()=>Object.keys(this.found());this.s={n:k=>s[k]||0,tool:k=>+this.gat.tools.includes(k),dish:()=>Object.keys(this.cook.known).filter(k=>this.cook.known[k]!=='hint').length,know:k=>+(this.cook.known[k]>0),caged:()=>this.pets.list.filter(p=>p.c!=null&&!String(p.c).startsWith('pk')).length,tanked:()=>this.tank.list.filter(p=>p.c!=null&&!String(p.c).startsWith('pk')).length,born:()=>this.pets.list.filter(p=>p.born).length,photo:()=>all().length,pic:k=>+!!this.found()[k],redpic:()=>all().filter(k=>k in RED).length,nightpic:()=>all().filter(k=>this.info(k)?.act=='N').length,seen:()=>this.seen().length}}
  save(){try{localStorage.setItem('nc-quest',JSON.stringify({st:this.st,done:this.done}))}catch{}}
  hit(k,n=1){this.st[k]=(this.st[k]||0)+n;this.dirty=1}
  top(k,v){if(v>(this.st[k]||0)){this.st[k]=v;this.dirty=1}}

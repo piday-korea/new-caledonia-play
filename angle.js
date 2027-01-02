@@ -16,9 +16,11 @@ export class Angle{
  ok(){const P=this.P;return this.gat.held=='rod'&&(P.mode=='walk'&&!P.s||P.mode=='boat'&&Math.abs(P.sp)<1)}
  // 보는 쪽에서 찌가 떨어질 물 자리
  spot(){const P=this.P,a=this.C.yaw;let b=null;for(const d of P.mode=='boat'?[9]:[12,10,8,6,4.5,3]){const x=P.x+sin(a)*d,z=P.z+cos(a)*d;if(this.w.height(x,z)<-.45&&(!b||P.y-0<7)){b={x,z,d};break}}return b}
- target(){const s=this.s;if(s){const g=(k,n)=>({k:'rod',n,g:k});return s.p=='bite'?g(1,'지금 당기기!'):s.p=='reel'?g(1,'누르고 있으면 줄을 감습니다'):s.p=='wait'?g(0,'낚싯줄 거두기'):{no:1,n:s.p=='fly'?'던지는 중':'끌어올리는 중'}}
+ target(){const s=this.s;if(s){const g=(k,n)=>({k:'rod',n,g:k});return s.p=='bite'?g(1,'지금 당기기!'):s.p=='reel'?g(1,'누르고 있으면 줄을 감습니다'):s.p=='wait'?g(0,'낚싯줄 거두기'):this.live?g(0,'산 채로 담기'):{no:1,n:s.p=='fly'?'던지는 중':'끌어올리는 중'}}
   if(!this.ok())return null;return this.spot()?{k:'rod',n:'낚싯줄 던지기'}:null}
- press(){const s=this.s,P=this.P;if(!s){const q=this.spot();if(!q||!this.ok())return;P.yaw=this.C.yaw;this.s={p:'fly',t:0,...q,yaw:this.C.yaw,px:P.x,pz:P.z};this.snd?.('roll');return}
+ // 끌어올린 물고기를 어항에서 키우려고 산 채로 담을 수 있는 때
+ get live(){const s=this.s;return s?.p=='land'&&!s.keep&&!!this.gat.tank?.fits(s.k)}
+ press(){const s=this.s,P=this.P;if(this.live){if(this.gat.tank.keep(s.k,min(1,s.L/WILD[s.k].p.L))){s.keep=1;s.t=max(s.t,1.4)}return}if(!s){const q=this.spot();if(!q||!this.ok())return;P.yaw=this.C.yaw;this.s={p:'fly',t:0,...q,yaw:this.C.yaw,px:P.x,pz:P.z};this.snd?.('roll');return}
   if(s.p=='wait')return this.end('낚싯줄을 거두었습니다');if(s.p=='bite'){this.hook();return}}
  end(m){this.s=null;this.f.visible=this.l.visible=false;this.r.material.opacity=0;$('reel').hidden=true;if(this.fm){this.scene.remove(this.fm);this.fm=null}if(m)this.say(m,2000)}
  // 그 바다에 사는 물고기 가운데 하나. 낚싯바늘에는 물고기만 걸린다
@@ -34,12 +36,12 @@ export class Angle{
    if(s.T>=1)return this.end('줄이 끊어졌습니다. 빨개지기 전에 잠깐 놓아 주세요')
    const k=cl(s.D/s.D0,0,1.6),sw=sin(time*1.1+s.w)*1.4*k*s.str,c=cos(s.yaw),n=sin(s.yaw);x=P.x+n*(1.2+(s.d-1.2)*k)+c*sw;z=P.z+cos(s.yaw)*(1.2+(s.d-1.2)*k)-n*sw;dip=-.12-.1*su;s.cx=x;s.cz=z;if((s.rt=(s.rt||0)-dt)<0){s.rt=.45-.2*su;this.ring(.35+.6*su*s.str)}
    const b=$('reel');b.firstElementChild.firstElementChild.style.transform=`scaleX(${s.T.toFixed(3)})`;b.classList.toggle('hot',s.T>.74);b.lastElementChild.textContent=`남은 줄 ${max(0,s.D).toFixed(1)}m`;if(s.D<=.6){s.p='land';s.t=0;b.hidden=true;this.ring(.9);this.snd?.('fish');const g=this.fm=make(s.k);g.visible=true;g.scale.setScalar(g.userData.scale*s.L/WILD[s.k].p.L);this.scene.add(g)}}
-  else if(s.p=='land'){const u=min(1,s.t/.95),g=this.fm;x=s.cx;z=s.cz;this.v.set(P.x-origin.x+sin(s.yaw)*.6,P.y+1.1,P.z-origin.z+cos(s.yaw)*.6);g.position.set(x-origin.x+(this.v.x-x+origin.x)*u,u*this.v.y+sin(u*PI)*.9,z-origin.z+(this.v.z-z+origin.z)*u);g.rotation.set(-1.1+.2*sin(time*26),s.yaw+PI/2+.4*sin(time*23),0,'YXZ');if(s.t>1.9)return this.take()}
+  else if(s.p=='land'){const u=min(1,s.t/.95),g=this.fm;x=s.cx;z=s.cz;this.v.set(P.x-origin.x+sin(s.yaw)*.6,P.y+1.1,P.z-origin.z+cos(s.yaw)*.6);g.position.set(x-origin.x+(this.v.x-x+origin.x)*u,u*this.v.y+sin(u*PI)*.9,z-origin.z+(this.v.z-z+origin.z)*u);g.rotation.set(-1.1+.2*sin(time*26),s.yaw+PI/2+.4*sin(time*23),0,'YXZ');if(s.t>(this.live?3.4:1.9))return this.take()}
   const f=this.f;f.visible=s.p!='land';const gy=max(0,y);f.position.set(x-origin.x,gy+dip+.02,z-origin.z);f.rotation.z=s.p=='reel'?.6:.12*sin(time*2);
   // 줄: 팽팽할수록 덜 처진다
   const A=this.l.geometry.attributes.position,e=s.p=='land'?this.fm.position:f.position,sag=s.p=='reel'?.25*(1-s.T):s.p=='land'?.05:.7;for(let i=0;i<18;i++){const u=i/17;A.setXYZ(i,tip.x+(e.x-tip.x)*u,max(s.p=='land'?-9:.01,tip.y+(e.y+.1-tip.y)*u-sag*4*u*(1-u)*.6),tip.z+(e.z-tip.z)*u)}A.needsUpdate=true;this.l.visible=!!m
   const r=this.r;if(r.material.opacity>0){s.rr+=dt*1.1;r.scale.setScalar(.1+s.rr);r.material.opacity=max(0,s.ro*(1-s.rr/1.3));r.position.set((s.p=='land'?s.cx:x)-origin.x,.03,(s.p=='land'?s.cz:z)-origin.z)}}
  ring(o){const s=this.s;s.ro=min(.8,o+.1);s.rr=0;this.r.material.opacity=s.ro}
  take(){const s=this.s,a=WILD[s.k],g=this.gat,cm=Math.max(3,Math.round(s.L*100)),old=this.best[s.k]||0,rec=cm>old,w=guard(s.k),t=w?null:loot({k:s.k,a});this.end();if(rec){this.best[s.k]=cm;try{localStorage.setItem('nc-angle',JSON.stringify(this.best))}catch{}}
-  if(cm>=100)g.quest?.hit('bigfish');g.quest?.hit('angled');let m=`${a.n} ${cm}cm`;if(w)m+=`. ${w.startsWith('멸종')?'멸종위기종':'보호종'}이라 바로 놓아주었습니다`;else if(t){const L=[];for(const[k,n]of Object.entries(t.get)){const q=k=='fish'?(cm>=100?4:cm>=55?2:1):n,p=g.put(k,q);if(p)L.push(p)}m+=L.length?(t.get.odd?'. 독이 있으니 조심하세요':''):'. 가방이 가득 차 놓아주었습니다'}if(rec&&old)m+=` (내 기록 ${old}cm를 넘었습니다)`;this.last=m;this.say(m,3600)}
+  if(cm>=100)g.quest?.hit('bigfish');g.quest?.hit('angled');let m=`${a.n} ${cm}cm`;if(s.keep)m+=', 산 채로 물통에 담았습니다';else if(w)m+=`. ${w.startsWith('멸종')?'멸종위기종':'보호종'}이라 바로 놓아주었습니다`;else if(t){const L=[];for(const[k,n]of Object.entries(t.get)){const q=k=='fish'?(cm>=100?4:cm>=55?2:1):n,p=g.put(k,q);if(p)L.push(p)}m+=L.length?(t.get.odd?'. 독이 있으니 조심하세요':''):'. 가방이 가득 차 놓아주었습니다'}if(rec&&old)m+=` (내 기록 ${old}cm를 넘었습니다)`;this.last=m;this.say(m,3600)}
 }
