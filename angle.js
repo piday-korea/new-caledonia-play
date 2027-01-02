@@ -1,5 +1,5 @@
 // 낚싯대 낚시: 던지기, 찌 보기, 챔질, 줄 당기기
-import {FAMK} from './kinds.js'
+import {FAMK,group} from './kinds.js'
 import * as T from './three.min.js'
 import {origin} from './world.js'
 import {WILD} from './species.js'
@@ -26,7 +26,7 @@ export class Angle{
  end(m){this.s=null;this.f.visible=this.l.visible=false;this.r.material.opacity=0;$('reel').hidden=true;if(this.fm){this.scene.remove(this.fm);this.fm=null}if(m)this.say(m,2000)}
  // 그 바다에 사는 물고기 가운데 하나. 낚싯바늘에는 물고기만 걸린다
  pick(s){const bt=this.gat.ship?.on(this.P),sh=this.w.height(s.x,s.z)>-1.3,z=sh?'L':zones(this.w,s.x,s.z),il=isle(s.x,s.z),L=[];let t=0;for(const k in WILD){const a=WILD[k];if(a.form!='fish'||!z||!a.Z.includes(z)||a.isl&&!a.isl.includes(il)||a.p.L>(sh?.5:bt?3.7:2.2))continue;const w=(bt&&a.p.L>.7?3:1)*a.w*(a.p.L<.12?.35:1)*(a.p.L>.8?.8:1)*(z=='O'&&a.p.L>.8?1.6:1);t+=w;L.push([k,w])}let r=Math.random()*t;for(const[k,w]of L)if((r-=w)<=0)return k;return L[0]?.[0]}
- bait(){const I=this.gat.items;if(I.insect){this.gat.drop('insect');return 1}return 0}
+ bait(){const I=this.gat.items;const k=group('insect').find(k=>I[k]);if(k){this.gat.drop(k);return 1}return 0}
  hook(){const s=this.s,L=WILD[s.k].p.L,q=.62+Math.random()*.55;s.L=L*q;s.str=cl(.22+.62*Math.sqrt(s.L),.25,1.05);s.p='reel';s.t=0;s.T=.35;s.D=s.D0=s.d+2;s.sl=0;s.su=0;this.snd?.('fish');$('reel').hidden=false;const g=this.fm=make(s.k);g.visible=true;g.scale.setScalar(g.userData.scale*s.L/WILD[s.k].p.L);this.scene.add(g);this.drops(s.x,s.z,14,1.6);this.say(s.L>.8?'큰 놈입니다! 줄이 빨개지면 잠깐 놓으세요':'걸렸습니다! R을 누르고 있으면 감깁니다',2200)}
  update(dt,time){const s=this.s,P=this.P;if(!s){return}if(!this.ok()||hypot(P.x-s.px,P.z-s.pz)>2.5&&P.mode=='walk'||P.rl)return this.end('낚싯줄을 거두었습니다');s.t+=dt;if(P.mode=='walk'){s.px+=(P.x-s.px)*0;P.yaw+=Math.atan2(sin(s.yaw-P.yaw),cos(s.yaw-P.yaw))*min(1,dt*8)}
   let y=0,x=s.x,z=s.z,dip=0;const m=this.gat.mesh.rod,tip=this.tip;if(m){m.updateMatrixWorld(true);m.userData.tip.getWorldPosition(tip)}

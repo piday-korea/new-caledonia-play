@@ -7,6 +7,7 @@ import {HOMES} from './gather.js'
 import {make} from './fauna.js'
 import {guard,loot} from './catch.js'
 import {Pets} from './pets.js'
+import {group} from './kinds.js'
 const {sin,cos,min,hypot}=Math
 const W=.9,D=.42,Y0=.52,Y1=1.34,SAND=Y0+.07,AN=[-.5,-.1]      // 안쪽 반너비, 반깊이, 바닥과 수면 높이, 말미잘 자리
 HOMES.tank={n:'어항',pk:1,d:'산 채로 잡은 물고기를 여덟 마리까지 키웁니다. 통나무집 안에도 놓을 수 있고, 물고기를 넣은 채로 들고 다닐 수 있습니다.',c:{log:2,stone:6,vine:2},r:1.15,sl:.45}
@@ -32,7 +33,7 @@ export class Tank extends Pets{
  fits(k){return fits(k)}
  // 산 채로 담는다. o: 바닷속에서 만난 물고기, g: 자란 정도
  keep(k,g=1,o){const n=WILD[k].n;if(this.carried.length>=this.carry){this.say(`산 물고기는 ${this.carry}마리까지 들고 다닐 수 있습니다. 어항을 지어 넣어 주세요`,2800);return}if(o)this.gat.wild.kill(o);const p={id:this.id++,k,x:'',n:'',g:g>.9?1:g,f:.7,c:null};this.list.push(p);this.save();this.say(`${n}: 산 채로 물통에 담았습니다${this.gat.builds.some(b=>b.k=='tank')?'':'. 어항을 지으면 키울 수 있습니다'}`,2800);return p}
- food(){const I=this.gat.items;return ['insect','shell','crab','rice'].find(k=>I[k])||null}
+ food(){const I=this.gat.items;return [...['insect','shell','crab'].flatMap(group),'rice'].find(k=>I[k])||null}
  feed(p){const r=super.feed(p);if(r)p.up=1;return r}
  pair(L,k){return L.filter(p=>p.k==k&&p.g>=1&&p.f>.3).length>1}
  born(k){return `${WILD[k].n} 알이 깨어나 새끼가 생겼습니다`}
