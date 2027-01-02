@@ -68,12 +68,12 @@ const pl=plane();pl.visible=false;scene.add(pl)
 const lamp=new T.PointLight(0xffe2b8,0,26,1.4);scene.add(lamp);const torch=new T.SpotLight(0xf4f8ff,0,46,.46,.55,1.1);scene.add(torch,torch.target);let beam=false;const ground=(x,z)=>Math.max(world.height(x,z),gat.floor(x,z),spaces.floor(x,z),homes.floor(x,z),rocks?rocks.top(x,z,P.y+.38):-1e9)
 const loaded=(x,z)=>world.ready(x,z)
 
-async function makeHero(c){if(ply[c])return ply[c];const g=await new GLTFLoader().loadAsync(`data/${c}.glb`),m=g.scene;const t=(n,s=1)=>{const x=tl.load(`data/${c}_${n}.webp`);if(s)x.colorSpace=T.SRGBColorSpace;x.anisotropy=8;return x}
+async function makeHero(c){if(ply[c])return ply[c];const g=await new GLTFLoader().loadAsync(`data/${c}.glb`),m=g.scene;let n0=0,fin;const left=[],all=new Promise(r=>fin=r),done=()=>{if(++n0==left.length)fin()},t=(n,s=1)=>{const x=tl.load(`data/${c}_${n}.webp`,()=>done(),undefined,()=>done());left.push(x);if(s)x.colorSpace=T.SRGBColorSpace;x.anisotropy=8;return x}
  const ms={body:cloth(new T.MeshStandardMaterial({map:t('body'),normalMap:t('body_n',0),roughness:.84}),'body'),head:cloth(new T.MeshStandardMaterial({map:t('head'),normalMap:t('head_n',0),roughness:.6}),'head'),opacity:new T.MeshStandardMaterial({map:t('op'),alphaTest:.35,roughness:.8,side:T.DoubleSide})}
  const root=new T.Group;root.add(m);m.scale.setScalar(.01);const bones={},hair=[];m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const n=o.material.name.split('_').pop();o.material=ms[n]||ms.body;if(n=='opacity'){o.userData.hair=1;o.receiveShadow=false;hair.push(o)}}if(o.isBone||/^Bip01/.test(o.name))bones[o.name]=o})
  for(const a of g.animations)for(const k of a.tracks)if(/Bip01\.position$/.test(k.name)){for(let i=0;i<k.values.length;i+=3){k.values[i]=0;k.values[i+2]=0}}
  const mix=new T.AnimationMixer(m),act={};for(const a of g.animations){act[a.name]=mix.clipAction(a);act[a.name].play();act[a.name].weight=a.name=='idle'?1:0}
- mix.update(.01);const h={root,m,mix,act,bones,hair,cap:c=='m',mats:[ms.body,ms.head],w:[1,0,0]};h.man=new Man(h,turn);h.gear=gear(h,c);root.visible=false;scene.add(root);return ply[c]=h}
+ mix.update(.01);await all;const h={root,m,mix,act,bones,hair,cap:c=='m',mats:[ms.body,ms.head],w:[1,0,0]};h.man=new Man(h,turn);h.gear=gear(h,c);root.visible=false;scene.add(root);return ply[c]=h}
 let steps=null,hat=load('hat',1);const env=()=>({ground,yaw:C.yaw,pitch:C.pitch,held:gat.held&&gat.held!='pot'||gat.lit,act:!!gat.act||!!gat.angle?.s,sun:light1>.6&&!gat.roof?1:0,rain:gat.roof?0:sky1?.v.r||0,hat,gest:window.GEST})
 const qa=new T.Quaternion,qb=new T.Quaternion,qc=new T.Quaternion
 function turn(h,name,ax,an){const b=h.bones[name];if(!b)return;b.parent.getWorldQuaternion(qa);h.root.getWorldQuaternion(qb);qc.setFromAxisAngle(ax,an);qc.premultiply(qb).multiply(qb.invert());b.quaternion.premultiply(qa.clone().invert().multiply(qc).multiply(qa));b.updateMatrixWorld(true)}
