@@ -1,6 +1,7 @@
 // 채집과 제작: 돌, 나뭇가지, 통나무, 덩굴, 먹을거리를 모으고 도구를 만든다.
 import * as T from './three.min.js'
 import {origin,hash} from './world.js'
+import {Green} from './plant.js'
 import {ICON} from './icons.js'
 import {BUILD} from './props.js'
 import {PLANTS,WILD} from './species.js'
@@ -41,13 +42,11 @@ export function toolMesh(k){const g=new T.Group,W=0x80603f,R=0x6f716c,V=0x9a8a4c
  return g}
 // 나무줄기에 감겨 늘어진 덩굴. 줄기가 휜 모양을 따라 감는다
 const VT=[0,1,2,4,5],viny=p=>VT.includes(p.t)&&hash(p.x*3|0,p.z*3|0)>.45
-function vineGeo(veg,t){const P=[],N=[],K=[],I=[],at=h=>veg.trunk({x:0,y:0,z:0,s:1,a:0,t,c:[1,1,1]},h),H=Math.min(4.2,Math.max(2,veg.climbTop({x:0,y:0,z:0,s:1,a:0,t})*.8));
- const leaf=(x,y,z,a,s,c)=>{const o=Math.cos(a),q=Math.sin(a),b=P.length/3;for(const[u,v,w]of[[0,0,0],[-.45,.55,.28],[0,1.1,.5],[.45,.55,.28]]){P.push(x+(o*w-q*u)*s,y-v*s*.55+w*s*.4,z+(q*w+o*u)*s);N.push(o*.7,.7,q*.7);K.push(...c)}I.push(b,b+1,b+2,b,b+2,b+3)}
- const cord=(f,n,r,c)=>{let prev=-1;for(let i=0;i<=n;i++){const[x,y,z]=f(i/n),b=P.length/3;for(let k=0;k<4;k++){const a=k*1.571;P.push(x+Math.cos(a)*r,y+(k%2?r:-r)*.6,z+Math.sin(a)*r);N.push(Math.cos(a),.2,Math.sin(a));K.push(...c)}if(prev>=0)for(let k=0;k<4;k++){const a=prev+k,e=prev+(k+1)%4,g=b+k,h=b+(k+1)%4;I.push(a,g,e,e,g,h)}prev=b}}
- const wind=(a0,turns)=>u=>{const h=.1+u*H,q=at(h),a=a0+u*turns*6.283;return [q.x+Math.cos(a)*(q.r+.03),h,q.z+Math.sin(a)*(q.r+.03),a]}
- for(const[a0,tn]of[[0,2.1],[2.4,-1.6],[4.4,1.2]]){const f=wind(a0,tn);cord(f,46,.022,[.24,.17,.08]);for(let i=0;i<46;i++){const[x,y,z,a]=f((i+.5)/46);leaf(x,y+.06,z,a+(hash(i,3)-.5)*1.6,.24+.14*hash(i,a0*9|0),hash(i,7)>.5?[.3,.68,.1]:[.46,.86,.17]);if(i%2)leaf(x,y-.05,z,a+(hash(i,9)-.5)*2.4,.2,[.38,.78,.13])}}
- for(let i=0;i<5;i++){const a=i*1.257+.4,q=at(H),L=1.1+1.2*hash(i,5),f=u=>[q.x+Math.cos(a)*(q.r+.05+.28*Math.sin(u*2.2)),H-u*L,q.z+Math.sin(a)*(q.r+.05+.28*Math.sin(u*2.2))];cord(f,12,.014,[.3,.24,.1]);for(let k=0;k<9;k++){const[x,y,z]=f((k+.5)/9);leaf(x,y,z,a+(k%2?1:-1)*.9,.22,[.46,.88,.18])}}
- const g=new T.BufferGeometry;for(const[n,v]of[['position',P],['normal',N],['color',K]])g.setAttribute(n,new T.Float32BufferAttribute(v,3));g.setIndex(I);return g}
+function vineGeo(veg,t){const G=new Green,cs=Math.cos,sn=Math.sin,o0={x:0,y:0,z:0,s:1,a:0,t,c:[1,1,1]},at=h=>veg.trunk(o0,h),H=Math.min(4.6,Math.max(2,veg.climbTop(o0)*.8)),lc=[0x5c9434,0x74a83c,0x4c8030]
+ const run=(f,n,r,c,w)=>{const P=[];for(let i=0;i<=n;i++){const q=f(i/n);P.push([q[0],q[1],q[2],r*(1-.45*i/n)])}G.tube(P,c,{n:5,b:0,v:.4,w})},lf=(q,A,e,s,i,w=0)=>{const d=[cs(A)*cs(e),sn(e),sn(A)*cs(e)],k=.05+.05*hash(i,1),b=[q[0]+d[0]*k,q[1]+d[1]*k,q[2]+d[2]*k];G.hair([q[0],q[1],q[2]],b,.0028,0x8c9c50,w);G.leaf(b,A,-.55-.5*hash(i,2),s,s*.84,21,lc[i%3],{g:3,d:.7,f:.3,w,j:.014,wx:.1})}
+ for(const[z,[a0,tn]]of[[0,2.1],[2.4,-1.6],[4.4,1.2]].entries()){const f=u=>{const h=u*H,q=at(h),a=a0+u*tn*6.283+.25*sn(u*17+z);return [q.x+cs(a)*(q.r+.022),h,q.z+sn(a)*(q.r+.022),a]};run(f,44,.021,0x6c5438,[0,.02]);for(let i=0;i<58;i++){const q=f((i+.5)/58),id=i+z*71;lf(q,q[3]+(hash(id,3)-.5)*2.2,.25,.11+.1*hash(id,5),id,.01)}}
+ for(let i=0;i<6;i++){const a=i*1.05+.4,q=at(H*(.8+.2*hash(i,4))),y0=H*(.8+.2*hash(i,4)),L=1.1+1.4*hash(i,5),f=u=>[q.x+cs(a)*(q.r+.05+.3*sn(u*2.2)),y0-u*L,q.z+sn(a)*(q.r+.05+.3*sn(u*2.2))];run(f,10,.011,0x7c7440,[0,.22]);for(let k=0;k<13;k++){const u=(k+.5)/13;lf(f(u),a+(k%2?1:-1)*(.7+.5*hash(k,i)),.1,.1+.07*hash(k+i*9,6),k+i*13,.22*u)}}
+ return G.geo()}
 function trapMesh(k){const g=new T.Group,W=0x80603f,V=0x9a8a4c;if(k=='snare'){for(const s of[-1,1])part(g,new T.CylinderGeometry(.014,.018,.5,6),W,s*.2,.2);part(g,new T.CylinderGeometry(.012,.012,.46,6),W,0,.44,0,0,1.571);part(g,new T.TorusGeometry(.13,.006,5,20),V,0,.24)}
  else{const c=new T.CylinderGeometry(.24,.24,.72,12,5,true),m=part(g,c,0xa08450,0,.25,0,1.571);m.material.wireframe=true;for(const z of[-.36,0,.36])part(g,new T.TorusGeometry(.24,.014,6,20),W,0,.25,z);part(g,new T.ConeGeometry(.22,.3,12,2,true),0xa08450,0,.25,.22,-1.571).material.wireframe=true;const b=part(g,new T.SphereGeometry(.1,10,8),0xd8a040,0,1,0);g.userData.buoy=b}
  const f=part(g,new T.SphereGeometry(.12,10,8),0x6a4a34,0,k=='snare'?.12:.2,0);f.scale.set(1,.7,1.6);f.visible=false;g.userData.full=f;return g}
@@ -65,7 +64,7 @@ export class Gather{
   this.stumps=store('stumps',[]).filter(s=>s[4]>t);this.mesh={};this.tv=[new T.Vector3,new T.Vector3,new T.Vector3,new T.Vector3];this.M4=new T.Matrix4;this.fw=new T.Vector3}
  viny(p){return viny(p)}
  // 덩굴이 감긴 나무를 가까운 곳에만 그린다
- vines(dt,P){this.vt=(this.vt||0)-dt;const ok=origin.x+','+origin.z;if(this.vt>0&&ok==this.vo)return;this.vt=.4;this.vo=ok;this.vm||=new Map;const n={};for(const t of VT)n[t]=0;const Y=new T.Vector3(0,1,0),q=new T.Quaternion,V=new T.Vector3,S=new T.Vector3;for(const[x,z,,p]of this.veg.colliders){if(!p||!viny(p)||this.out('b',p))continue;let m=this.vm.get(p.t);if(!m){m=new T.InstancedMesh(vineGeo(this.veg,p.t),this.vmat||=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,side:T.DoubleSide}),60);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.count=0;this.scene.add(m);this.vm.set(p.t,m)}if(n[p.t]>=60)continue;this.M4.compose(V.set(p.x-origin.x,p.y,p.z-origin.z),q.setFromAxisAngle(Y,p.a),S.setScalar(p.s));m.setMatrixAt(n[p.t]++,this.M4)}for(const[t,m]of this.vm){m.count=n[t];m.instanceMatrix.needsUpdate=true}}
+ vines(dt,P){this.vt=(this.vt||0)-dt;const ok=origin.x+','+origin.z;if(this.vt>0&&ok==this.vo)return;this.vt=.4;this.vo=ok;this.vm||=new Map;const n={};for(const t of VT)n[t]=0;const Y=new T.Vector3(0,1,0),q=new T.Quaternion,V=new T.Vector3,S=new T.Vector3;for(const[x,z,,p]of this.veg.colliders){if(!p||!viny(p)||this.out('b',p))continue;let m=this.vm.get(p.t);if(!m){m=new T.InstancedMesh(vineGeo(this.veg,p.t),this.veg.pm,60);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.count=0;this.scene.add(m);this.vm.set(p.t,m)}if(n[p.t]>=60)continue;this.M4.compose(V.set(p.x-origin.x,p.y,p.z-origin.z),q.setFromAxisAngle(Y,p.a),S.setScalar(p.s));m.setMatrixAt(n[p.t]++,this.M4)}for(const[t,m]of this.vm){m.count=n[t];m.instanceMatrix.needsUpdate=true}}
  id(k,o){return k+Math.round(o.x*2)+'_'+Math.round(o.z*2)}
  out(k,o){const t=this.gone[this.id(k,o)];return t&&t>Date.now()}
  take(k,o){this.gone[this.id(k,o)]=Date.now()+LIFE[k];keep('gone',this.gone);this.key=''}
