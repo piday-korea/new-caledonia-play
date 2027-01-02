@@ -115,7 +115,6 @@ export class Gather{
   const put=(k,o,y,s,tone)=>{const im=this.im[k];if(c[k]>=im.instanceMatrix.count)return;M.compose(V.set(o.x-origin.x,y,o.z-origin.z),q.setFromAxisAngle(Y,o.a||0),Sc.setScalar(s));im.setMatrixAt(c[k],M);im.setColorAt(c[k]++,C.setHex(tone))}
   for(const o of this.near){if(o.k=='k'){M.compose(V.set(o.x-origin.x,o.y+.035,o.z-origin.z),q.setFromAxisAngle(Y,o.a),Sc.set(o.s,1,1));const im=this.im.k;if(c.k<im.instanceMatrix.count)im.setMatrixAt(c.k++,M);continue}put(o.k,o,o.y+(o.k=='s'?o.s*.35:o.s*.28),o.s,[0x8b8a84,0x7b6a5a,0x9a9488][(o.a|0)%3])}
   for(const b of this.builds)if(Math.hypot(b.x-x,b.z-z)<120){const q=(u,v,r)=>{const c=Math.cos(b.a),s=Math.sin(b.a);this.colliders.push([b.x+u*c+v*s,b.z-u*s+v*c,r])};if(b.k=='fire')q(0,0,.45);if(b.k=='cage'||b.k=='tank')for(const u of[-.6,-.2,.2,.6])q(u,0,.42);if(b.k=='fence')for(let u=-1.5;u<=1.5;u+=.5)q(u,0,.1);if(b.k=='hut'){for(let u=-2.6;u<=2.61;u+=.4){q(u,-2.1,.18);if(Math.abs(u)>.9)q(u,2.1,.18)}for(let v=-2.1;v<=2.11;v+=.4)for(const s of[-2.6,2.6])q(s,v,.18)}}
-  if(this.flora)this.colliders.push(...this.flora.colliders.filter(q=>q[2]>0));
   const t=Date.now();this.stumps=this.stumps.filter(s=>s[4]>t);for(const s of this.stumps)if(Math.hypot(s[0]-x,s[1]-z)<90){put('t',{x:s[0],z:s[1],a:s[0]},s[2],s[3],0xffffff);this.colliders.push([s[0],s[1],.3*s[3]])}
   for(const k in this.im){const m=this.im[k];m.count=c[k];m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true}}
  // 지은 통나무집의 벽과 지붕
