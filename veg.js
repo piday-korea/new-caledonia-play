@@ -3,6 +3,7 @@ import * as T from './three.min.js'
 import {GLTFLoader} from './loaders.min.js'
 import {origin,hash,U,toLon,toLat} from './world.js'
 import {build,plantMat,plantTex,Green} from './plant.js'
+const{abs}=Math
 const SP=['broad','broad2','niaouli','bush','araucaria','palm','fern','house','house2','block']
 const tl=new T.TextureLoader()
 const tex=(u,srgb=1)=>{const t=tl.load('data/'+u);t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
@@ -31,10 +32,10 @@ export class Veg{
   const tint={broad:0x9fb07a,broad2:0x8ba36c}
   this.pro={}
   const pm=this.pm=plantMat(this.q.low),low=this.q.low?1:0
-  for(const[n,k]of[['broad'],['broad2'],['niaouli','niaouli'],['bush','bushy'],['araucaria','column'],['palm','coconut'],['fern','treefern']]){if(k){const b=build(k,low);this.pro[n]={trunk:b.trunk,parts:[[b.solid,pm]],cap:n=='bush'?140:90};continue}
+  for(const[n,k]of[['broad'],['broad2'],['niaouli','niaouli'],['bush','bushy'],['araucaria','column'],['palm','coconut'],['fern','treefern']]){if(k){const b=build(k,low);this.pro[n]={trunk:b.trunk,limbs:b.limbs,parts:[[b.solid,pm]],cap:n=='bush'?140:90};continue}
    const ms=[];g.scene.getObjectByName(n).traverse(c=>{if(c.isMesh)ms.push(c)});const[b,l]=ms,bm=new T.MeshLambertMaterial({map:bark,bumpMap:this.q.low?null:bark,bumpScale:5,color:n=='broad'?0xd8c8b4:0xc4b8a8})
    const lm=wind(new T.MeshLambertMaterial({map:leaf[n],color:new T.Color(tint[n]).multiplyScalar(1.45),alphaTest:.42,side:T.DoubleSide,emissiveMap:leaf[n],emissive:new T.Color(tint[n]).multiplyScalar(.16)}),.006)
-   this.pro[n]={trunk:trunkOf(b.geometry),parts:[[b.geometry,bm],[l.geometry,lm]],cap:90}}
+   this.pro[n]={trunk:trunkOf(b.geometry),bark:b.geometry,parts:[[b.geometry,bm],[l.geometry,lm]],cap:90}}
   const wm=new T.MeshLambertMaterial({map:wallTex()});wm.onBeforeCompile=s=>{s.vertexShader='attribute vec3 color;varying vec3 vK;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=color;');s.fragmentShader='varying vec3 vK;\n'+s.fragmentShader.replace('#include <color_fragment>','if(vK.x<0.){diffuseColor.rgb=vColor.rgb;}else{diffuseColor.rgb*=vK*mix(vec3(1.),vColor.rgb,.18);}')}
   this.pro.house={parts:[[houseGeo(11,8,2.9,2.3),wm]],cap:220};this.pro.house2={parts:[[houseGeo(15,8.5,3.1,2),wm]],cap:220};this.pro.block={parts:[[houseGeo(22,13,12.5,0,1),wm]],cap:120}
   for(const n of SP){const p=this.pro[n];p.im=p.parts.map(([g,m],i)=>{const im=new T.InstancedMesh(g,m,p.cap);im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(p.cap*3).fill(1),3);im.count=0;im.castShadow=true;im.receiveShadow=i==0;im.frustumCulled=false;this.scene.add(im);return im})}
@@ -98,22 +99,26 @@ export class Veg{
  }
  pushAll(x,z){this.lp=[x,z];this.lo=origin.x+origin.z;const rN=this.rn,A=this.ia.array,B=this.ib.array;let n=0;const cnt=SP.map(()=>0),M=this.M||(this.M=new T.Matrix4),q=this.Q||(this.Q=new T.Quaternion),V=new T.Vector3,S=new T.Vector3,Y=new T.Vector3(0,1,0);this.colliders=[]
   const L=this.list.map(p=>[p,(p.x-x)**2+(p.z-z)**2]).sort((a,b)=>a[1]-b[1])
-  for(const[p,d2]of L){const P=this.pro[SP[p.t]];if(p.open)continue;if(d2<900)this.colliders.push([p.x,p.z,p.t>6?6.5*p.s*(p.t==9?1.6:1):p.t==3?0:Math.max(.35,P.trunk[0][3]*p.s*1.08),p]);
+  for(const[p,d2]of L){const P=this.pro[SP[p.t]];if(p.open||p.t<7&&d2<9e4&&this.built(p))continue;if(d2<900)this.colliders.push([p.x,p.z,p.t>6?6.5*p.s*(p.t==9?1.6:1):p.t==3?0:Math.max(.35,P.trunk[0][3]*p.s*1.08),p]);
    if(p.t>6||d2<rN*rN){const k=cnt[p.t];if(k<P.cap){cnt[p.t]++;M.compose(V.set(p.x-origin.x,p.y,p.z-origin.z),q.setFromAxisAngle(Y,p.t>6?Math.round(p.a*2)/2:p.a),S.setScalar(p.s));for(const im of P.im){M.toArray(im.instanceMatrix.array,k*16);im.instanceColor.array.set(p.c,k*3)}continue}if(p.t>6)continue}
    if(n<this.cap){const far=d2>65000&&p.t!=3?1.22:1;A[n*4]=p.x;A[n*4+1]=p.y;A[n*4+2]=p.z;A[n*4+3]=this.size[p.t]*p.s*far;B[n*4]=p.c[0];B[n*4+1]=p.c[1];B[n*4+2]=p.c[2];B[n*4+3]=p.t;n++}}
   // 큰 좌표의 정밀도를 지키기 위해 원점 기준으로 저장
   for(let i=0;i<n;i++){A[i*4]-=origin.x;A[i*4+2]-=origin.z}this.bm.uniforms.off.value.set(0,0,0)
   this.ia.needsUpdate=this.ib.needsUpdate=true;this.bb.geometry.instanceCount=n
   SP.forEach((s,i)=>{for(const im of this.pro[s].im){im.count=cnt[i];im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true}})}
+ // 내가 지은 것이 있는 자리에는 나무가 다시 자라지 않는다
+ built(p){return this.builds?.some(b=>(b.x-p.x)**2+(b.z-p.z)**2<(b.k=='hut'?16:b.k=='tent'?5:1.4))}
  remove(p,x,z){const f=q=>q!==p,c=this.cells.get(Math.floor(p.x/32)+'_'+Math.floor(p.z/32));if(c)c.p=c.p.filter(f);this.list=this.list?.filter(f);this.acc=this.acc?.filter(f);this.pushAll(x,z)}
  // 나무 p의 높이 h(바닥 기준 m)에서 줄기 중심과 반지름
  trunk(p,h,o={}){const R=p.tk||this.pro[SP[p.t]].trunk,y=h/p.s;let i=0;while(i<R.length-2&&R[i+1][1]<y)i++;const a=R[i],b=R[i+1],t=Math.min(1,Math.max(0,(y-a[1])/(b[1]-a[1]))),l=k=>(a[k]+(b[k]-a[k])*t)*p.s,x=l(0),z=l(2),c=Math.cos(p.a),n=Math.sin(p.a);o.x=p.x+x*c+z*n;o.z=p.z-x*n+z*c;o.r=l(3);return o}
  climbTop(p){if(p.tk)return p.tk.at(-1)[1]*p.s*(p.tk.length>2?.95:.97)-1.5;if(p.k)return 0;const R=this.pro[SP[p.t]].trunk;return R.at(-1)[1]*p.s*(p.t>=5?.93:.84)-1.5}
  climbable(x,z){let b=null,bd=2.1;for(const[cx,cz,r,p]of[...this.colliders,...this.flora?.colliders||[]]){if(!p||!r||p.t>6||r<.07||this.climbTop(p)<1.2)continue;const d=Math.hypot(cx-x,cz-z)-r;if(d<bd){bd=d;b=p}}return b}
+ // 가까이에 벨 풀이 몇 포기인지
+ blades(x,z,r){const S=6,i=Math.floor(x/S),j=Math.floor(z/S);let n=0;for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const p of this.gcells?.get(a+'_'+b)?.p||[])if((p[0]-x)**2+(p[2]-z)**2<r*r&&!this.mown?.some(m=>(m[0]-p[0])**2+(m[1]-p[2])**2<m[2]*m[2]))n++;return n}
  grass(x,z){const S=6,R=this.q.low?3:this.q.mobile?4:5,ci=Math.floor(x/S),cj=Math.floor(z/S),I=this.gm.instanceMatrix.array,K=this.gm.instanceColor.array;let n=0;const o=[0,0,0]
   for(let i=ci-R;i<=ci+R;i++)for(let j=cj-R;j<=cj+R;j++){const k=i+'_'+j;let c=this.gcells.get(k);if(!c||c.ver!==this.w.ver){c={ver:this.w.ver,p:[]};const mid=this.w.cls((i+.5)*S,(j+.5)*S);const N={30:72,20:46,40:60,90:60,10:26,60:5,50:22}[mid]||0
      for(let n=0;n<N;n++){const a=hash(i*91+n,j*57+n*7),b=hash(i*37+n*3,j*101+n),X=(i+a)*S,Z=(j+b)*S,h=this.w.height(X,Z);if(h<1.5||this.burnt?.(X,Z)||mid==50&&this.housed(X,Z)||this.off.some(o=>o[3]&&(o[0]-X)**2+(o[1]-Z)**2<(o[3]>1?o[3]:6)**2)||this.builds?.some(b=>(b.x-X)**2+(b.z-Z)**2<(b.k=='hut'?14:b.k=='tent'?4:b.k=='fire'?.8:b.k=='cage'||b.k=='tank'?2.4:0)))continue;this.w.rgb(X,Z,o);const l=.7+.6*hash(n,i+j);const g=mid==10?[.05*l,.085*l,.022*l]:[(o[0]*.6+.045)*l,(o[1]*.6+.05)*l,(o[2]*.5+.008)*l];c.p.push([X,h-.03,Z,a*40,.7+b*.9,...g])}
      this.gcells.set(k,c)}
-   for(const p of c.p){if(n>=this.gcap*(this.gk||1))break;const ca=Math.cos(p[3])*p[4],sa=Math.sin(p[3])*p[4],q=n*16;I[q]=ca;I[q+1]=0;I[q+2]=-sa;I[q+3]=0;I[q+4]=0;I[q+5]=p[4];I[q+6]=0;I[q+7]=0;I[q+8]=sa;I[q+9]=0;I[q+10]=ca;I[q+11]=0;I[q+12]=p[0]-origin.x;I[q+13]=p[1];I[q+14]=p[2]-origin.z;I[q+15]=1;K[n*3]=p[5];K[n*3+1]=p[6];K[n*3+2]=p[7];n++}}
+   const cut=this.mown?.filter(m=>abs(m[0]-(i+.5)*S)<S*.5+m[2]&&abs(m[1]-(j+.5)*S)<S*.5+m[2]);for(const p of c.p){if(n>=this.gcap*(this.gk||1))break;if(cut?.length&&cut.some(m=>(m[0]-p[0])**2+(m[1]-p[2])**2<m[2]*m[2]))continue;const ca=Math.cos(p[3])*p[4],sa=Math.sin(p[3])*p[4],q=n*16;I[q]=ca;I[q+1]=0;I[q+2]=-sa;I[q+3]=0;I[q+4]=0;I[q+5]=p[4];I[q+6]=0;I[q+7]=0;I[q+8]=sa;I[q+9]=0;I[q+10]=ca;I[q+11]=0;I[q+12]=p[0]-origin.x;I[q+13]=p[1];I[q+14]=p[2]-origin.z;I[q+15]=1;K[n*3]=p[5];K[n*3+1]=p[6];K[n*3+2]=p[7];n++}}
   this.gm.count=n;this.gm.instanceMatrix.needsUpdate=true;this.gm.instanceColor.needsUpdate=true;if(this.gcells.size>500)this.gcells.clear()}
 }

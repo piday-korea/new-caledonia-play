@@ -9,8 +9,8 @@ const {sin,cos,min,max,abs,hypot,PI,atan2,exp}=Math,V=(x=0,y=0,z=0)=>new T.Vecto
 // 시간표 [[때,값…]…]을 부드럽게 이어 읽는다
 const kf=(u,K)=>{let i=0;while(i<K.length-2&&u>K[i+1][0])i++;const a=K[i],b=K[i+1],t=ss(a[0],b[0],u);return a.slice(1).map((v,k)=>mix(v,b[k+1],t))}
 // 활동: [한 번에 걸리는 시간, 그 가운데 효과가 나는 때, 대상 앞에 서는 거리]
-export const TIME={stab:[.7,.5,0],t:[.85,.5,.72],r:[1,.52,.8],b:[1.5,.8,.5],br:[.85,.6,.42],s:[.95,.5,.42],k:[.95,.5,.42],f:[1.25,.5,.5],dig:[1.7,.8,.45],coco:[1.15,.7,.6],hand:[1,.58,.5],net:[.8,.6,1.3],pet:[1,.58,.5],fill:[1.5,.7,.45],skin:[.75,.6,.55],x:[1.3,.75,.6],look:[1.3,.75,.6],home:[.95,.5,.5],trap:[1.1,.55,.5],spear:[.9,.5,.5],build:[1.3,2,0]}
-export const kindOf=t=>t.k=='fish'?'stab':t.k=='live'?'hand':t.k=='f'&&PLANTS[t.o.k]?.dig?'dig':t.k=='hand'&&t.tool=='net'?'net':t.k
+export const TIME={pluck:[1.3,.5,0],cut:[1.05,.56,.55],mow:[1.3,.5,.9],stab:[.7,.5,0],t:[.85,.5,.72],r:[1,.52,.8],b:[1.5,.8,.5],br:[.85,.6,.42],s:[.95,.5,.42],k:[.95,.5,.42],f:[1.25,.5,.5],dig:[1.7,.8,.45],coco:[1.15,.7,.6],hand:[1,.58,.5],net:[.8,.6,1.3],pet:[1,.58,.5],fill:[1.5,.7,.45],skin:[.75,.6,.55],x:[1.3,.75,.6],look:[1.3,.75,.6],home:[.95,.5,.5],trap:[1.1,.55,.5],spear:[.9,.5,.5],build:[1.3,2,0]}
+export const kindOf=t=>t.k=='clr'?'cut':t.k=='fish'?'stab':t.k=='live'?'hand':t.k=='f'&&PLANTS[t.o.k]?.dig?'dig':t.k=='hand'&&t.tool=='net'?'net':t.k
 const HANDS='b br s k f dig coco hand pet fill x look home trap spear build'.split(' ')
 
 // 튀는 조각: 나무 부스러기, 돌가루, 흙, 잎, 물방울
@@ -55,10 +55,10 @@ export class Act{
  // 두 손으로 쥐는 도구. o 도구 원점, d 자루 방향, f 날 방향, r l 쥐는 자리
  two(o,d,f,r,l,g=1.3){const a=this.at(...o),b=this.dir(...d);this.tool={d:b,f:this.dir(...f),r,l,two:1};return {R:{p:a.clone().addScaledVector(b,r),d:b,g},L:{p:a.clone().addScaledVector(b,l),d:b,g}}}
  // 시작할 때: 대상 앞까지 걸어갈 거리
- begin(A,P){const k=this.k=kindOf(A.g),m=TIME[k];A.kk=k;if(!m)return;A.d=m[0];A.hitAt=m[1];const o=A.g.o;if(k=='b'&&A.g.tool)A.d=1.25;if(!o||P.mode!='walk'||o===P||!isFinite(o.x))return;const d=hypot(o.x-P.x,o.z-P.z),rad=k=='t'||k=='b'||k=='br'||k=='coco'?this.girth(A.g.o):k=='r'?o.s*.75:k=='f'?min(.9,(o.R||0)*.32):k=='skin'?min(1,(o.a?.R||.3)*.5):0;A.rad=rad;const g=d-rad-m[2];A.go=abs(g)>.06&&!(k=='hand'||k=='net'||k=='pet')?cl(g,-.35,1.5):g>0?min(g,1.1):0;A.wk=0}
+ begin(A,P){let k=kindOf(A.g);if(P.mode=='climb'&&k=='f')k='pluck';if(k=='cut'&&!A.g.fl&&A.g.o.t==6)k='t';const m=TIME[this.k=k];A.kk=k;if(!m)return;A.d=m[0];A.hitAt=m[1];const o=A.g.o;if(k=='b'&&A.g.tool)A.d=1.25;if(!o||P.mode!='walk'||o===P||!isFinite(o.x))return;const d=hypot(o.x-P.x,o.z-P.z),rad=k=='t'||k=='b'||k=='br'||k=='coco'?this.girth(A.g.o):k=='r'?o.s*.75:k=='f'?min(.9,(o.R||0)*.32):k=='skin'?min(1,(o.a?.R||.3)*.5):0;A.rad=rad;const g=d-rad-m[2];A.go=abs(g)>.06&&!(k=='hand'||k=='net'||k=='pet')?cl(g,-.35,1.5):g>0?min(g,1.1):0;A.wk=0}
  girth(o){const c=this.cols?.().find(c=>c[3]===o);return c?c[2]||.3:.3}
  // 한 장면. true를 돌려주면 이 모듈이 자세를 맡은 것이다
- run(dt,P,h,A,gat,snd){this.bits.tick(dt,P);this.tool=null;this.q=h.root.quaternion;this.base=h.root.position.clone();this.dropItem(dt,gat);const on=A&&TIME[A.kk]&&(P.mode=='walk'||(P.mode=='climb'&&A.kk=='coco')||(P.mode=='swim'&&(A.kk=='hand'||A.kk=='stab')));if(!on){this.item(null);this.vine.set(null);if(A){this.w=0;return false}
+ run(dt,P,h,A,gat,snd){this.bits.tick(dt,P);this.tool=null;this.q=h.root.quaternion;this.base=h.root.position.clone();this.dropItem(dt,gat);const on=A&&TIME[A.kk]&&(P.mode=='walk'||(P.mode=='climb'&&(A.kk=='coco'||A.kk=='pluck'))||(P.mode=='swim'&&(A.kk=='hand'||A.kk=='stab')));if(!on){this.item(null);this.vine.set(null);if(A){this.w=0;return false}
    // 끝난 동작에서 선 자세로 돌아온다
    if(this.w>.01&&this.last&&P.mode=='walk'&&!P.s&&!P.rl){this.w*=exp(-dt*9);this.tool=null;const o=this.last;this.pose(h,this.fresh(o),ss(0,1,this.w))}else{this.w=0;if(h.man)h.man.grip=null}return false}
   // 대상 앞으로 한두 걸음
@@ -114,6 +114,13 @@ export class Act{
  skin({u,A,dz,g,hy}){const z=min(.6,dz+.02),y=cl(hy,0,.3)+.2,s=sin(u*PI*4),c=.5+.5*cos(u*PI*4),k=this.at(-.1+.03*s,y+.03*c,z-.05+.11*s),d=this.dir(.35,-.25,.9);if(g.tool)this.tool={d,f:this.dir(.2,-1,0),r:0};return {R:{p:k,d,g:1.35},L:{p:this.at(.14,y+.02,z+.03),n:this.dir(-.1,-1,.1),g:.35},dr:.55,ln:.72+.04*s,hd:.12,tw:.05*s,sh:-.14,fL:[.04,.1],fR:[-.05,-.36,.03]}}
  // ── 상자 열기: 두 손으로 뚜껑을 들고 안을 뒤진다
  x({u,A,dz}){const z=min(.6,dz),o=ss(.1,.3,u)*(1-ss(.9,1,u)),d=ss(0,.16,u)*(1-ss(.88,1,u)),s=u>.35&&u<.85?sin(u*26):0,l=u>.33?1:0;return {R:{p:this.at(-.16+.05*s,mix(.48,.7,o*(1-l))-.1*l+.06*max(0,s),z-.02+.05*s),g:.75,w:d},L:{p:this.at(.17+.04*s,mix(.48,.85,o)-.0+.0*s,z-.04-.06*o),n:this.dir(0,.8,.6),g:.8,w:d},dr:.42*d,ln:.6*d,hd:.1*d,tw:.06*s,sh:-.08*d,fL:[.05*d,.16*d],fR:[-.05*d,-.24*d,.03*d]}}
+ // ── 걷어 내기: 왼손으로 줄기를 모아 쥐고 밑동을 두 번 후려 벤 뒤 뽑아 치운다
+ cut({u,A,dz,g,o}){const H=g.fl?(PLANTS[o.k].p?.H||.5)*(o.s||1):1.6,z=min(.62,dz+.04),y=cl(H*.3,.1,.55),e=ss(0,.14,u)*(1-ss(.86,1,u)),n=ss(1,.25,y),K=kf(u,[[0,-.3,.95,.2],[.14,-.46,y+.42,z-.3],[.28,.1,y,z+.02],[.42,-.46,y+.46,z-.28],[.56,.12,y-.03,z+.03],[.7,.02,y+.2,z-.12],[1,-.28,.95,.15]]),sw=u<.14?0:u<.28?1:u<.42?0:u<.56?1:.6,th=ss(.64,.82,u);if(((u>.26)+(u>.54))!=A.n){A.n=(u>.26)+(u>.54);if(A.n)this.bits.add(this.at(0,y+.05,z),H>.6?9:5,[0x5c9434,0x74a83c,0x8a7a4a],{v:1,up:1.2,r:.02,g:5,t:1.1,sh:1.7})}
+  const d=this.dir(.55+.4*sw,-.12,.6);this.tool={d,f:this.dir(.5,-.5,-.6),r:g.tool=='axe'?-.05:0};return {R:{p:this.at(K[0],K[1],K[2]),d,g:1.35},L:{p:this.at(mix(.2,.5,th),mix(max(y+.25,min(1.2,H*.6)),.75,th),mix(z,.2,th)),g:u<.84?1.15:.3,w:e},dr:(.12+.34*n)*e,ln:(.3+.42*n)*e,tw:(-.3+.5*sw)*e,hd:.12*e,fL:[.05*e,.18*e],fR:[-.06*e,-.2*e]}}
+ // ── 풀 베기: 몸을 낮추고 좌우로 크게 휘둘러 벤다
+ mow({u,A}){const e=ss(0,.15,u)*(1-ss(.88,1,u)),p=cl((u-.12)/.76)*2,s=-cos(p*PI),y=.2+.14*abs(cos(p*PI)),x=.5*s,z=.72-.16*s*s,d=this.dir(.5+.5*s*.3+s*.6,-.15,.75);if(((u*14)|0)!=A.n){A.n=(u*14)|0;if(u>.16&&u<.86)this.bits.add(this.at(x*1.3+.1,.16,z+.18),4,[0x8a9a44,0xb0a860,0x6c8a38],{v:.9,up:1.3,r:.016,g:4,t:1.1,sh:2.6})}this.tool={d,f:this.dir(s>0?1:-1,-.2,0),r:0};return {R:{p:this.at(x-.06,y+.1,z),d,g:1.35,w:e},L:{p:this.at(.24,.62,.3),g:.3,w:e},dr:.42*e,ln:.72*e,tw:.32*s*e,hd:.1*e,sh:-.08*e,fL:[.08*e,.16*e],fR:[-.08*e,-.22*e]}}
+ // ── 나무 위에서 열매 따기: 한 손으로 매달린 채 팔을 뻗어 비틀어 따고 배낭에 넣는다
+ pluck({u,A,o}){const a=ss(0,.3,u),b=ss(.54,.8,u),e=ss(.9,1,u),t=u>.3&&u<.5?sin((u-.3)*60)*.04:0;if(u>.5&&this.once(A,'fx'))this.bits.add(this.at(-.5,1.9,.1),7,[0x5c9434,0x3f7a2c],{v:.5,up:.4,r:.024,g:2.5,t:1.6,sh:1.7});return {R:{p:this.at(mix(-.52,-.24,b)+t,mix(1.88,1.18,b),mix(.12,-.2,b)),g:u<.28?.2:u<.84?1:.3,w:a*(1-e)},hd:-.3*a*(1-b),hy:-.5*a*(1-b),tw:-.2*a,it:u>.34&&u<.86?'f_'+o.k:null,is:.15}}
  // ── 짓기: 무릎을 꿇고 두 손으로 자리를 잡고 두드린다
  build({u,A}){const d=ss(0,.15,u)*(1-ss(.84,1,u)),s=abs(sin(u*PI*5));if(((u*5)|0)!=A.n){A.n=(u*5)|0;if(u>.15&&u<.9)this.bits.add(this.at(-.05,.1,.55),3,[0x8a6a44,0x9a8a4c],{v:.6,up:.8,r:.015})}return {R:{p:this.at(-.08,.16+.3*s,.52),g:1.1,w:d},L:{p:this.at(.14,.16,.56),n:this.dir(0,-1,.2),g:.5,w:d},dr:.5*d,ln:(.62+.12*(1-s))*d,hd:.1,sh:-.1*d,fL:[.04*d,.16*d],fR:[-.05*d,-.32*d,.03*d]}}
  // ── 창 던지기: 왼팔로 겨누고 몸을 젖혔다가 허리부터 돌려 던진다
