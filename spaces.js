@@ -45,6 +45,6 @@ export class Spaces{
  room(x,z,r=.24){let h=1e9;for(const b of this.near){if(b.skip||!b.W&&this.py>b.y+H-.3)continue;const[u,v]=this.loc(b,x,z);if(b.rm){h=min(h,b.rm(u,v,r));continue}for(const q of b.W||WALLS)if(q[4]&&u>q[0]-r&&u<q[1]+r&&v>q[2]-r&&v<q[3]+r)h=min(h,q[4])}return h}
  solid(x,y,z){for(const b of this.near){if(b.skip)continue;const[u,v]=this.loc(b,x,z),h=y-b.y;if(b.so){if(b.so(u,h,v))return true;continue}const e=b.p?.2:.09;for(const q of b.W||WALLS)if(u>q[0]-e&&u<q[1]+e&&v>q[2]-e&&v<q[3]+e&&h>(q[4]?q[4]-.08:-1)&&h<q[5]+.1)return true}return false}
  inside(x,z){return this.near.find(b=>{const[u,v]=this.loc(b,x,z);return b.W?!b.skip&&b.in(u,v):abs(u)<X+t&&abs(v)<Z+t&&!(this.py>b.y+H-.3)})}
- barrel(P){for(const b of this.near){if(b.W)continue;const[x,z]=this.out(b,...BR);if(hypot(x-P.x,z-P.z)<1.7)return {x,z}}return null}
+ barrel(P){for(const b of this.near){if(b.W)continue;const[x,z]=this.out(b,...BR);if(hypot(x-P.x,z-P.z)<1.7&&P.y<b.y+1.8)return {x,z,y:b.y+.6}}return null}
  crate(P){for(const b of this.near){if(b.W)continue;const[u,v]=this.loc(b,P.x,P.z);if(hypot(u-X+.85,v-Z+.55)<1.7&&abs(u)<X&&abs(v)<Z)return b}return null}
 }

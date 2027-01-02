@@ -14,7 +14,7 @@ export class Pets{
  at(c){return this.list.filter(p=>p.c==c)}
  get carried(){return this.at(null)}
  // 손이 닿는 도마뱀
- near(P){let b=null,bd=1.7;for(const o of this.gat.wild?.animals||[]){if(o.dead||!petty(o.k)||o.y>P.y+2.7||o.y<P.y-1)continue;const d=hypot(o.x-P.x,o.z-P.z);if(d<bd){bd=d;b=o}}return b}
+ near(P){let b=null,bd=1.7;for(const o of this.gat.wild?.animals||[]){if(o.dead||!petty(o.k)||o.y>P.y+2.7||o.y<P.y-1)continue;const d=hypot(o.x-P.x,o.z-P.z);if(d<bd&&this.gat.clear(P,o.x,o.y,o.z,.45)){bd=d;b=o}}return b}
  catch(o){if(this.carried.length>=CARRY){this.say(`도마뱀은 ${CARRY}마리까지 데리고 다닐 수 있습니다. 사육장을 지어 넣어 주세요`,2800);return}this.gat.wild.kill(o);const p={id:this.id++,k:o.k,x:Math.random()<.5?'f':'m',n:'',g:Math.random()<.7?1:.4+.5*Math.random(),f:.6,c:null};this.list.push(p);this.save();this.say(`${o.a.n} ${p.x=='f'?'암컷':'수컷'}을 잡았습니다${this.list.length==1?'. 사육장을 지으면 키울 수 있습니다':''}`,2800);return p}
  put(p,c){if(c!=null&&this.at(c).length>=this.cap){this.say(`${this.T.b} 하나에 ${this.cap}마리까지 살 수 있습니다`,1800);return}if(c==null&&this.carried.length>=this.carry){this.say('더 데리고 다닐 수 없습니다',1800);return}p.c=c;this.save()}
  free(p,P){this.list.splice(this.list.indexOf(p),1);this.save();this.gat.wild.spawn(p.k,P.x+sin(P.yaw)*1.2,P.z+cos(P.yaw)*1.2,{a:[]},p.id)}
