@@ -32,7 +32,7 @@ export class Hunt{
  back(msg){this.sp=null;if(this.m)this.scene.remove(this.m);if(msg)this.gat.say(msg,1500)}
  fear(x,z,r){for(const o of this.gat.wild.animals)if(hypot(o.x-x,o.z-z)<r)o.scare=max(o.scare||0,5)}
  hit(o,s,P){const a=lot(o),n=inf(o).n;o.hp=(o.hp??a.hp)-1;s.on=1;const g=this.w.height(s.x,s.z);s.x-=s.vx*.02;s.z-=s.vz*.02;s.y=max(g,-.15)+.02;s.vx*=.2;s.vz*=.2;s.vy=-6;s.q.setFromUnitVectors(UP,this.v.set(s.vx,s.vy,s.vz).normalize());this.fear(o.x,o.z,26);this.snd?.('fall')
-  if(o.hp>0){o.scare=14;o.hurt=1;this.gat.say(`맞혔습니다. 다친 ${n}${jo(n,'이','가')} 달아납니다`,2200)}else{o.down=1;o.scare=0;if(o.a&&(o.up||o.fly)){o.up=0;this.gat.wild.pose(o,false)}this.gat.say(`${n}${jo(n,'을','를')} 잡았습니다. 가까이 가서 손질하세요`,2800)}}
+  if(o.hp>0&&o.k=='pig'){o.hurt=1;o.rage=10;this.gat.say('다친 멧돼지가 달려듭니다. 구르거나 나무 위로 피하세요',3000)}else if(o.hp>0){o.scare=14;o.hurt=1;this.gat.say(`맞혔습니다. 다친 ${n}${jo(n,'이','가')} 달아납니다`,2200)}else{o.down=1;o.scare=0;if(o.a&&(o.up||o.fly)){o.up=0;this.gat.wild.pose(o,false)}this.gat.say(`${n}${jo(n,'을','를')} 잡았습니다. 가까이 가서 손질하세요`,2800)}}
  // 쓰러진 사냥감
  body(P){let b=null,bd=2.1;for(const o of[...this.gat.wild?.animals||[],...this.gat.life?.animals||[]])if(o.down&&!o.dead){const d=hypot(o.x-P.x,o.z-P.z)-min(1,inf(o).R*.4);if(d<bd){bd=d;b=o}}return b}
  skin(o){const got=[];for(const[k,n]of Object.entries(lot(o).get)){const m=this.gat.put(k,n);if(m)got.push([k,m])}if(!got.length){this.gat.say('가방이 가득 찼습니다. Q로 열어 비워 주세요');return}(o.a?this.gat.wild:this.gat.life).kill(o);this.gat.quest?.hit('hunted');this.gat.got(got)}

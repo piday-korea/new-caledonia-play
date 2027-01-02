@@ -13,9 +13,9 @@ export class Angle{
  // 낚싯대가 앞으로 기운 정도
  get lean(){const s=this.s;if(!s)return .9;if(s.p=='fly')return s.t<.25?.9-5*s.t:min(1.3,-.35+(s.t-.25)*6);if(s.p=='reel')return .75-.35*min(1,s.T);return s.p=='land'?.2:.9}
  get on(){return !!this.s}
- ok(){const P=this.P;return this.gat.held=='rod'&&(P.mode=='walk'&&!P.s||P.mode=='boat'&&Math.abs(P.sp)<1)}
+ ok(){const P=this.P;return this.gat.held=='rod'&&P.mode=='walk'&&!P.s}
  // 보는 쪽에서 찌가 떨어질 물 자리
- spot(){const P=this.P,a=this.C.yaw;let b=null;for(const d of P.mode=='boat'?[9]:[12,10,8,6,4.5,3]){const x=P.x+sin(a)*d,z=P.z+cos(a)*d;if(this.w.height(x,z)<-.45&&(!b||P.y-0<7)){b={x,z,d};break}}return b}
+ spot(){const P=this.P,a=this.C.yaw;let b=null;for(const d of [12,10,8,6,4.5,3]){const x=P.x+sin(a)*d,z=P.z+cos(a)*d;if(this.w.height(x,z)<-.45&&(!b||P.y-0<7)){b={x,z,d};break}}return b}
  target(){const s=this.s;if(s){const g=(k,n)=>({k:'rod',n,g:k});return s.p=='bite'?g(1,'지금 당기기!'):s.p=='reel'?g(1,'누르고 있으면 줄을 감습니다'):s.p=='wait'?g(0,'낚싯줄 거두기'):this.live?g(0,'산 채로 담기'):{no:1,n:s.p=='fly'?'던지는 중':'끌어올리는 중'}}
   if(!this.ok())return null;return this.spot()?{k:'rod',n:'낚싯줄 던지기'}:null}
  // 끌어올린 물고기를 어항에서 키우려고 산 채로 담을 수 있는 때
@@ -24,7 +24,7 @@ export class Angle{
   if(s.p=='wait')return this.end('낚싯줄을 거두었습니다');if(s.p=='bite'){this.hook();return}}
  end(m){this.s=null;this.f.visible=this.l.visible=false;this.r.material.opacity=0;$('reel').hidden=true;if(this.fm){this.scene.remove(this.fm);this.fm=null}if(m)this.say(m,2000)}
  // 그 바다에 사는 물고기 가운데 하나. 낚싯바늘에는 물고기만 걸린다
- pick(s){const sh=this.w.height(s.x,s.z)>-1.3,z=sh?'L':zones(this.w,s.x,s.z),il=isle(s.x,s.z),L=[];let t=0;for(const k in WILD){const a=WILD[k];if(a.form!='fish'||!z||!a.Z.includes(z)||a.isl&&!a.isl.includes(il)||a.p.L>(sh?.5:2.2))continue;const w=a.w*(a.p.L<.12?.35:1)*(a.p.L>.8?.8:1)*(z=='O'&&a.p.L>.8?1.6:1);t+=w;L.push([k,w])}let r=Math.random()*t;for(const[k,w]of L)if((r-=w)<=0)return k;return L[0]?.[0]}
+ pick(s){const bt=this.gat.ship?.on(this.P),sh=this.w.height(s.x,s.z)>-1.3,z=sh?'L':zones(this.w,s.x,s.z),il=isle(s.x,s.z),L=[];let t=0;for(const k in WILD){const a=WILD[k];if(a.form!='fish'||!z||!a.Z.includes(z)||a.isl&&!a.isl.includes(il)||a.p.L>(sh?.5:bt?3.7:2.2))continue;const w=(bt&&a.p.L>.7?3:1)*a.w*(a.p.L<.12?.35:1)*(a.p.L>.8?.8:1)*(z=='O'&&a.p.L>.8?1.6:1);t+=w;L.push([k,w])}let r=Math.random()*t;for(const[k,w]of L)if((r-=w)<=0)return k;return L[0]?.[0]}
  bait(){const I=this.gat.items;if(I.insect){this.gat.drop('insect');return 1}return 0}
  hook(){const s=this.s,L=WILD[s.k].p.L,q=.62+Math.random()*.55;s.L=L*q;s.str=cl(.22+.62*Math.sqrt(s.L),.25,1.05);s.p='reel';s.t=0;s.T=.35;s.D=s.D0=s.d+2;s.sl=0;s.su=0;this.snd?.('fish');$('reel').hidden=false;this.say(s.L>.8?'큰 놈입니다! 줄이 빨개지면 잠깐 놓으세요':'걸렸습니다! R을 누르고 있으면 감깁니다',2200)}
  update(dt,time){const s=this.s,P=this.P;if(!s){return}if(!this.ok()||hypot(P.x-s.px,P.z-s.pz)>2.5&&P.mode=='walk'||P.rl)return this.end('낚싯줄을 거두었습니다');s.t+=dt;if(P.mode=='walk'){s.px+=(P.x-s.px)*0;P.yaw+=Math.atan2(sin(s.yaw-P.yaw),cos(s.yaw-P.yaw))*min(1,dt*8)}

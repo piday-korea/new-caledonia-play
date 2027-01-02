@@ -52,7 +52,7 @@ export class Cook{
  save(){try{localStorage.setItem('nc-dish',JSON.stringify(this.known))}catch{}}
  get water(){const b=this.gat.bottle;return b.q?`${WATER[b.t]} ${b.q}/3`:'비어 있음'}
  // 먹기: 체력과 효과
- eat(k){const a=ITEMS[k],P=this.P;if(!a.b&&P.st>.99)return this.say('체력이 가득합니다',1600);this.gat.drop(k);P.st=Math.min(1,P.st+a.eat);P.tired=false;if(a.b){P.bf[a.b]=a.t;delete P.bf.sick;this.say(`${a.n}: ${BUFF[a.b]} ${Math.round(a.t/60)}분`,2600)}if(k=='mush'&&Math.random()<.4)this.sick()}
+ eat(k){const a=ITEMS[k],P=this.P;if(!a.b&&P.st>.99&&P.hp>.99)return this.say('체력이 가득합니다',1600);this.gat.drop(k);P.st=Math.min(1,P.st+a.eat);P.hp=Math.min(1,P.hp+a.eat*.6);P.tired=false;if(a.b){P.bf[a.b]=a.t;delete P.bf.sick;this.say(`${a.n}: ${BUFF[a.b]} ${Math.round(a.t/60)}분`,2600)}if(k=='mush'&&Math.random()<.4)this.sick()}
  sick(){this.P.bf={sick:60};this.say('배탈이 났습니다. 잠시 체력이 천천히 찹니다',2600)}
  drink(){const b=this.gat.bottle,P=this.P;if(!b.q)return;if(b.t=='sea')return this.say('바닷물은 마실 수 없습니다. 모닥불에서 끓이면 소금을 얻습니다',2600);b.q--;if(b.t=='raw'){P.st=Math.min(1,P.st+.3);if(Math.random()<.5)this.sick();else this.say('강물을 마셨습니다. 끓여 마시는 편이 안전합니다',2200)}else{P.st=Math.min(1,P.st+.6);P.tired=false;this.say('시원합니다',1200)}if(!b.q)b.t=null;this.gat.save()}
  boil(){const b=this.gat.bottle;if(b.t=='sea'){const n=this.gat.put('salt',b.q);if(!n)return this.say('가방이 가득 찼습니다',1600);this.gat.bottle={q:0,t:null};this.say(`소금 ${n} 획득`,2000)}else if(b.t=='raw'){b.t='fresh';this.say('물을 끓였습니다. 이제 안심하고 마실 수 있습니다',2200)}this.gat.save();this.draw()}
