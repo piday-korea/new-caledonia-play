@@ -3,6 +3,7 @@ import * as T from './three.min.js'
 import {origin,hash,toX,toZ} from './world.js'
 import {birdMesh} from './bird.js'
 import {bat as batMesh,turtle,manta,dugong,whale,crest} from './beast.js'
+import {rig,live,seaAt} from './rig.js'
 const V=(x,y,z)=>new T.Vector3(x,y,z)
 const C=h=>new T.Color(h)
 // st: [z,y,반폭,반높이,윗색,아랫색]
@@ -30,6 +31,7 @@ const B={
 }
 export {B as HAND}
 const KIND={kagu:'walk',notou:'walk',crow:'walk',bat:'fly',turtle:'swim',manta:'swim',krait:'swim',dugong:'swim',whale:'whale'}
+const JT={kagu:'bird',notou:'bird',crow:'bird',bat:'bat',whale:'sea',dugong:'sea'}
 const SPD={kagu:.45,notou:.16,crow:.3,turtle:.6,manta:1.3,krait:.4,dugong:.8}
 const SIZE={kagu:1,notou:1,crow:1,bat:1.6,turtle:1,manta:1,krait:1,dugong:1,whale:1}
 export const radius={kagu:.35,notou:.3,crow:.22,bat:.5,turtle:.6,manta:1.9,krait:.5,dugong:1.4,whale:6.5}
@@ -40,16 +42,16 @@ export class Life{
  kill(o){o.dead=1;this.scene.remove(o.m);this.animals=this.animals.filter(q=>q!=o)}
  // 맞아서 떨어진 동물
  fall(o,dt){o.down+=dt;if(o.down>300)return this.kill(o);const g=Math.max(-.1,this.w.height(o.x,o.z))+.06;o.vf=(o.vf||0)+9*dt;o.y=Math.max(g,o.y-o.vf*dt);o.m.position.set(o.x-origin.x,o.y,o.z-origin.z);o.m.rotation.set(0,o.yaw,Math.min(1.5,o.down*3),'YXZ')}
- update(dt,t,px,pz,loaded){for(const s of this.list){const d=Math.hypot(s.x-px,s.z-pz);if(!s.a&&d<(s.k=='whale'?5500:2200)&&loaded(s.x,s.z)){s.a=this.place(s).map((p,i)=>{const m=B[s.k]();m.scale.setScalar(SIZE[s.k]*(.92+.16*hash(i,7)));this.scene.add(m);const o={...p,hx:p.x,hz:p.z,k:s.k,m,yaw:hash(i,s.x|0)*6.28,t:hash(i,9)*20,go:0,i,y:null};this.animals.push(o);return o})}
+ update(dt,t,px,pz,loaded){for(const s of this.list){const d=Math.hypot(s.x-px,s.z-pz);if(!s.a&&d<(s.k=='whale'?5500:2200)&&loaded(s.x,s.z)){s.a=this.place(s).map((p,i)=>{const m=B[s.k]();if(JT[s.k])rig(m,JT[s.k],JT[s.k]=='bird'?m.children[0]:m);m.scale.setScalar(SIZE[s.k]*(.92+.16*hash(i,7)));this.scene.add(m);const o={...p,hx:p.x,hz:p.z,k:s.k,m,yaw:hash(i,s.x|0)*6.28,t:hash(i,9)*20,go:0,i,y:null};this.animals.push(o);return o})}
    else if(s.a&&d>7000){for(const o of s.a){this.scene.remove(o.m);o.m.traverse(c=>{c.geometry?.dispose()})}this.animals=this.animals.filter(o=>!s.a.includes(o));s.a=null}}
   for(const o of this.animals){if(o.down)continue;const u=o.m.userData,k=KIND[o.k];o.t+=dt;const dp=Math.hypot(o.x-px,o.z-pz);let p=0,r=0
    if(k=='walk'){const ph=o.t%9;let sp=ph<4?SPD[o.k]:0;if(dp<3){sp=SPD[o.k]*3.5;const w=Math.atan2(o.x-px,o.z-pz);o.yaw+=Math.atan2(Math.sin(w-o.yaw),Math.cos(w-o.yaw))*dt*4}else if(ph<4)o.yaw+=Math.sin(o.t*.7+o.i)*dt*.9;if(Math.hypot(o.x-o.hx,o.z-o.hz)>14&&dp>3){const w=Math.atan2(o.hx-o.x,o.hz-o.z);o.yaw+=Math.atan2(Math.sin(w-o.yaw),Math.cos(w-o.yaw))*dt*2}
-    const nx=o.x+Math.sin(o.yaw)*sp*dt,nz=o.z+Math.cos(o.yaw)*sp*dt;if(this.w.height(nx,nz)>1){o.x=nx;o.z=nz}else o.yaw+=dt*2;o.y=this.w.height(o.x,o.z);o.go+=sp*dt;const a=Math.sin(o.go*16)*(sp?.55:0);if(u.legs){u.legs[0].rotation.x=a;u.legs[1].rotation.x=-a}p=!sp&&ph>6.2?Math.max(0,Math.sin((ph-6.2)*3))*.45:0;if(u.crest)u.crest.rotation.x=-.9+(dp<7?.95:.1)*1;}
-   else if(k=='fly'){const R=14+o.i*5,q=o.t*.32+o.i*2;o.x=o.hx+Math.cos(q)*R;o.z=o.hz+Math.sin(q)*R*.8;o.y=Math.max(0,this.w.height(o.hx,o.hz))+15+o.i*2.4+Math.sin(o.t*.6)*2;o.yaw=-q;r=.35;for(const[a,b,s]of u.wings){const f=Math.sin(o.t*8+o.i);a.rotation.z=s*(f*.65+.1);if(b)b.rotation.z=s*(Math.sin(o.t*8+o.i-.8)*.5)}}
+    const nx=o.x+Math.sin(o.yaw)*sp*dt,nz=o.z+Math.cos(o.yaw)*sp*dt;if(this.w.height(nx,nz)>1){o.x=nx;o.z=nz}else o.yaw+=dt*2;o.y=this.w.height(o.x,o.z);o.go+=sp*dt;const e=(ph-5)*1.3,w=e-Math.floor(e),pk=!sp&&ph>5&&dp>4&&hash(Math.floor(o.t/9)*7+Math.floor(e),o.i)>.3?(w<.3?w/.3:w<.6?1-.35*Math.abs(Math.sin((w-.3)*22)):Math.max(0,1-(w-.6)/.3)):0,g=Math.atan2(px-o.x,pz-o.z)-o.yaw;if(o.m.rg){const a=live(o.m.rg,o,dt,{sp,sc:o.m.scale.x*o.m.children[0].scale.x,d:dp,lk:Math.atan2(Math.sin(g),Math.cos(g)),peck:pk});p=a.pit||0;o.bob=a.bob||0;if(u.crest&&!u.crest0){u.crest0=u.crest.position.clone()}if(u.crest){const h=o.m.rg.b.rH.value;u.crest.visible=true;u.crest.position.copy(u.crest0);const R=o.m.rg,y0=R.b.rQ.value.x*o.m.children[0].scale.x,z0=R.b.rQ.value.y*o.m.children[0].scale.x;u.crest.position.sub(V(0,y0,z0)).applyEuler(new T.Euler(h.x,h.y,h.z,'YXZ')).add(V(0,y0,z0+h.w*o.m.children[0].scale.x));o.cx=h}}if(u.crest){o.ce=(o.ce??.1)+((dp<7?.95:.1)-(o.ce??.1))*Math.min(1,dt*6);u.crest.rotation.set(-.9+o.ce+(o.cx?.x||0),o.cx?.y||0,0,'YXZ')}}
+   else if(k=='fly'){const R=14+o.i*5,q=o.t*.32+o.i*2;o.x=o.hx+Math.cos(q)*R;o.z=o.hz+Math.sin(q)*R*.8;o.y=Math.max(0,this.w.height(o.hx,o.hz))+15+o.i*2.4+Math.sin(o.t*.6)*2;o.yaw=-q;r=.35;if(o.m.rg){const a=live(o.m.rg,o,dt,{up:1,fq:o.t*8+o.i,am:.65,d:dp});r=a.rol||0}for(const[a,b,s]of u.wings){const f=Math.sin(o.t*8+o.i);a.rotation.z=s*(f*.65+.1);if(b)b.rotation.z=s*(Math.sin(o.t*8+o.i-.8)*.5)}}
    else if(k=='swim'){const q=o.t*SPD[o.k]/(9+o.i*3)+o.i*2,R=9+o.i*3;const x=o.hx+Math.cos(q)*R,z=o.hz+Math.sin(q)*R*.7,h=this.w.height(x,z);o.yaw=Math.atan2(-Math.sin(q),Math.cos(q)*.7);o.x=x;o.z=z;const top=o.k=='manta'?-1.1:-.45,want=Math.min(top,Math.max(h+.5,o.k=='krait'?h*.5:Math.max(h*.55,-4)+Math.sin(o.t*.25+o.i)*.8));o.y=o.y==null?want:o.y+(want-o.y)*Math.min(1,dt*.7);r=.12}
    else{const q=o.t*.02+o.i*2,c=(o.t+o.i*7)%26;o.x=o.hx+Math.cos(q)*70;o.z=o.hz+Math.sin(q)*70;o.yaw=Math.atan2(-Math.sin(q),Math.cos(q));const s=Math.sin(c/26*6.283);o.y=-1.9+s*1.5;p=-Math.cos(c/26*6.283)*.12}
-   if(u.fl)for(const[a,s,k2]of u.fl)a.rotation.y=s*Math.sin(o.t*(o.k=='whale'?.5:1.7))*.45*k2,a.rotation.x=Math.cos(o.t*1.7)*.35*k2;if(u.tail)u.tail.rotation.x=Math.sin(o.t*(o.k=='whale'?.9:2))*.35
+   if(u.fl)for(const[a,s,k2]of u.fl)a.rotation.y=s*Math.sin(o.t*(o.k=='whale'?.5:1.7))*.45*k2,a.rotation.x=Math.cos(o.t*1.7)*.35*k2;if(u.tail){const R=o.m.rg;if(R){const w=o.k=='whale';live(R,o,dt,{fq:w?.95:2.1,am:w?.03:.035,d:Math.min(dp,60)});const z0=u.tz??=u.tail.position.z,q=seaAt(R,z0);u.tail.position.y=q[0];u.tail.rotation.x=q[1]+.22*Math.sin(R.b.rW.value.y-1)}}
    if(u.wave&&dp<150){const[g,b]=u.wave,a=g.attributes.position;for(let i=0;i<a.count;i++){const x=b[i*3];a.array[i*3+1]=b[i*3+1]+Math.sin(o.t*1.9-Math.abs(x)*1.1)*.28*Math.abs(x)**1.4*.5}a.needsUpdate=true}
    if(u.snake&&dp<80){const[g,b]=u.snake,a=g.attributes.position;for(let i=0;i<a.count;i++){const z=b[i*3+2];a.array[i*3]=b[i*3]+Math.sin(z*9+o.t*4)*.07*(.4-z*.5+.3)}a.needsUpdate=true}
-   o.m.position.set(o.x-origin.x,o.y,o.z-origin.z);o.m.rotation.set(p,o.yaw,r,'YXZ')}}
+   o.m.position.set(o.x-origin.x,o.y+(o.bob||0),o.z-origin.z);o.m.rotation.set(p,o.yaw,r,'YXZ')}}
 }

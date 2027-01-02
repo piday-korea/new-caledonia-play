@@ -1,5 +1,6 @@
 // 도마뱀 키우기: 잡기, 사육장, 먹이, 성장, 번식. 시간은 게임 속 시간으로 흐르고, 굶겨도 죽지 않고 자라기만 멈춘다
 import {origin,hash} from './world.js'
+import {live} from './rig.js'
 import {WILD} from './species.js'
 import {make} from './fauna.js'
 const {sin,cos,min,max,hypot,PI}=Math
@@ -31,6 +32,6 @@ export class Pets{
  // 사육장 안에 보이는 모습
  draw(dt,t,P){const on=new Set;for(const b of this.gat.builds){if(b.k!=this.box||hypot(b.x-P.x,b.z-P.z)>45)continue;this.at(this.key(b)).forEach((p,i)=>{on.add(p.id);let m=this.ms.get(p.id);if(!m){m=make(p.k);m.userData.ph=0;this.scene.add(m);this.ms.set(p.id,m)}this.pose(m,p,i,b,t,dt)})}
   for(const[id,m]of this.ms)if(!on.has(id)){this.scene.remove(m);this.ms.delete(id)}}
- pose(m,p,i,b,t){const a=WILD[p.k],L=a.p.L,s=m.userData.scale*(.45+.55*p.g)*min(1.8,.3/L),u=(t*.11+hash(p.id,3)*9)%4,go=u<1?u:u<2?1:u<3?3-u:0,mv=(u<1||(u>=2&&u<3))?1:0,e=go*go*(3-2*go);let x,y,z,pit=0,yaw;if(i%2&&a.form=='gecko'){x=(i>1?.42:-.42)+.12*sin(p.id);y=.72+.42*e;z=-.3;pit=-PI/2;yaw=PI}else{x=-.55+1.1*e;y=.56;z=.02+.22*(i>1?1:-.4);yaw=(u<1.5||u>3.5?1:-1)*PI/2}
-   const c=cos(b.a),q=sin(b.a);m.scale.setScalar(s);m.position.set(b.x+x*c+z*q-origin.x,b.y+y,b.z-x*q+z*c-origin.z);m.rotation.set(pit,b.a+(pit?PI:yaw),0,'YXZ');const A=mv?sin(t*13+p.id):0;for(const w of m.children){const r=w.userData.role;if(r=='lleg')w.rotation.y=A*w.userData.s*.4}}
+ pose(m,p,i,b,t,dt=.016){const a=WILD[p.k],L=a.p.L,s=m.userData.scale*(.45+.55*p.g)*min(1.8,.3/L),u=(t*.11+hash(p.id,3)*9)%4,go=u<1?u:u<2?1:u<3?3-u:0,mv=(u<1||(u>=2&&u<3))?1:0,e=go*go*(3-2*go);let x,y,z,pit=0,yaw;if(i%2&&a.form=='gecko'){x=(i>1?.42:-.42)+.12*sin(p.id);y=.72+.42*e;z=-.3;pit=-PI/2;yaw=PI}else{x=-.55+1.1*e;y=.56;z=.02+.22*(i>1?1:-.4);yaw=(u<1.5||u>3.5?1:-1)*PI/2}
+   const c=cos(b.a),q=sin(b.a);m.scale.setScalar(s);m.position.set(b.x+x*c+z*q-origin.x,b.y+y,b.z-x*q+z*c-origin.z);m.rotation.set(pit,b.a+(pit?PI:yaw),0,'YXZ');m.lo||={i:p.id%97,t:0,yaw:0};m.lo.t+=dt;live(m.rg,m.lo,dt,{sp:mv*4*go*(1-go)*(pit?.42:1.1)*.11*2,sc:s,d:5,lk:sin(t*.4+p.id),bob:1})}
 }
