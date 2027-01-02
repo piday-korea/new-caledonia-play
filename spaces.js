@@ -37,12 +37,14 @@ export class Spaces{
  loc(b,x,z){const dx=x-b.x,dz=z-b.z,c=cos(b.a),s=sin(b.a);return [dx*c-dz*s,dx*s+dz*c]}
  out(b,u,v){const c=cos(b.a),s=sin(b.a);return [b.x+u*c+v*s,b.z-u*s+v*c]}
  floor(x,z){for(const b of this.near){const[u,v]=this.loc(b,x,z);if(b.W){const f=b.fl(u,v);if(f>-1e8)return f;continue}if(abs(u)<X+t&&abs(v)<Z+t)return b.y;if((abs(u-A)<w+t&&v>0&&v<Z+t+L1)||(abs(u-B)<w+t&&v<0&&v>-Z-t-L2))return b.y-.02}return -1e9}
+ // 안쪽 방과 통로
+ cell(u,v){return abs(u)<X+t&&abs(v)<Z+t||abs(u-A)<w+.02&&v>0&&v<Z+t+L1||abs(u-B)<w+.02&&v<0&&v>-Z-t-L2}
  // 몸 높이 h로 벽과 낮은 천장에 부딪히면 밀어낸다
- push(P,h){for(const b of this.near){if(b.push){b.push(P,h,this);continue}let[u,v]=this.loc(b,P.x,P.z),hit=false;const R=.28;for(let n=0;n<2;n++)for(const q of b.W||WALLS){if(q[4]>=h||b.y+q[5]<P.y+.1)continue;const nu=min(q[1],max(q[0],u)),nv=min(q[3],max(q[2],v)),du=u-nu,dv=v-nv,d=hypot(du,dv);if(d>=R)continue;hit=true;if(q[4])this.bump=q[4];if(d>1e-5){u=nu+du/d*R;v=nv+dv/d*R}else{const e=[u-q[0],q[1]-u,v-q[2],q[3]-v],m=min(...e),i=e.indexOf(m);if(i==0)u=q[0]-R;if(i==1)u=q[1]+R;if(i==2)v=q[2]-R;if(i==3)v=q[3]+R}}if(hit){const[x,z]=this.out(b,u,v);P.x=x;P.z=z}}}
+ push(P,h){this.py=P.y;for(const b of this.near){if(b.skip)continue;if(b.push){b.push(P,h,this);continue}let[u,v]=this.loc(b,P.x,P.z),hit=false;const R=.28;for(let n=0;n<2;n++)for(const q of b.W||WALLS){if(q[4]>=h||b.y+q[5]<P.y+.1)continue;const nu=min(q[1],max(q[0],u)),nv=min(q[3],max(q[2],v)),du=u-nu,dv=v-nv,d=hypot(du,dv);if(d>=R)continue;hit=true;if(q[4])this.bump=q[4];if(d>1e-5){u=nu+du/d*R;v=nv+dv/d*R}else{const e=[u-q[0],q[1]-u,v-q[2],q[3]-v],m=min(...e),i=e.indexOf(m);if(i==0)u=q[0]-R;if(i==1)u=q[1]+R;if(i==2)v=q[2]-R;if(i==3)v=q[3]+R}}if(hit){const[x,z]=this.out(b,u,v);P.x=x;P.z=z}}}
  // 머리 위로 비어 있는 높이
- room(x,z,r=.24){let h=1e9;for(const b of this.near){const[u,v]=this.loc(b,x,z);if(b.rm){h=min(h,b.rm(u,v,r));continue}for(const q of b.W||WALLS)if(q[4]&&u>q[0]-r&&u<q[1]+r&&v>q[2]-r&&v<q[3]+r)h=min(h,q[4])}return h}
- solid(x,y,z){for(const b of this.near){const[u,v]=this.loc(b,x,z),h=y-b.y;if(b.so){if(b.so(u,h,v))return true;continue}const e=b.p?.2:.09;for(const q of b.W||WALLS)if(u>q[0]-e&&u<q[1]+e&&v>q[2]-e&&v<q[3]+e&&h>(q[4]?q[4]-.08:-1)&&h<q[5]+.1)return true}return false}
- inside(x,z){return this.near.find(b=>{const[u,v]=this.loc(b,x,z);return b.W?b.in(u,v):abs(u)<X+t&&abs(v)<Z+t})}
+ room(x,z,r=.24){let h=1e9;for(const b of this.near){if(b.skip||!b.W&&this.py>b.y+H-.3)continue;const[u,v]=this.loc(b,x,z);if(b.rm){h=min(h,b.rm(u,v,r));continue}for(const q of b.W||WALLS)if(q[4]&&u>q[0]-r&&u<q[1]+r&&v>q[2]-r&&v<q[3]+r)h=min(h,q[4])}return h}
+ solid(x,y,z){for(const b of this.near){if(b.skip)continue;const[u,v]=this.loc(b,x,z),h=y-b.y;if(b.so){if(b.so(u,h,v))return true;continue}const e=b.p?.2:.09;for(const q of b.W||WALLS)if(u>q[0]-e&&u<q[1]+e&&v>q[2]-e&&v<q[3]+e&&h>(q[4]?q[4]-.08:-1)&&h<q[5]+.1)return true}return false}
+ inside(x,z){return this.near.find(b=>{const[u,v]=this.loc(b,x,z);return b.W?!b.skip&&b.in(u,v):abs(u)<X+t&&abs(v)<Z+t&&!(this.py>b.y+H-.3)})}
  barrel(P){for(const b of this.near){if(b.W)continue;const[x,z]=this.out(b,...BR);if(hypot(x-P.x,z-P.z)<1.7)return {x,z}}return null}
  crate(P){for(const b of this.near){if(b.W)continue;const[u,v]=this.loc(b,P.x,P.z);if(hypot(u-X+.85,v-Z+.55)<1.7&&abs(u)<X&&abs(v)<Z)return b}return null}
 }
