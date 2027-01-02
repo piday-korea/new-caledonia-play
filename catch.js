@@ -5,11 +5,11 @@ import {radius} from './life.js'
 // 국제 멸종위기 등급(IUCN 적색목록)이 취약(VU) 이상인 종. 등급을 직접 확인하지 못한 종은 빈칸
 export const GRADE={VU:'취약',EN:'위기',CR:'위급'}
 export const RED={kagu:'EN',hornpara:'VU',ouveapara:'',redpara:'',crowhoney:'CR',ornate:'VU',notopteris:'EN',wattled:'EN',crested2:'VU',chahoua:'VU',sarasin:'VU',bavayia:'EN',dierogekko:'EN',loyalskink:'VU',terror:'CR',
- dugong:'VU',manta:'VU',coconutcrab:'VU',bulime:'VU',blacktip:'VU',whitetip:'VU',greyreef:'EN',zebra:'EN',eagleray:'',bumphead:'VU',napoleon:'EN',pineapple:'EN'}
+ dugong:'VU',manta:'VU',coconutcrab:'VU',bulime:'VU',blacktip:'VU',whitetip:'VU',greyreef:'EN',zebra:'EN',bullshark:'VU',eagleray:'',bumphead:'VU',napoleon:'EN',pineapple:'EN'}
 // 멸종위기 등급은 아니지만 이곳에서 보호하는 동물과, 주인이 있는 동물
 const LAW=['turtle','whale','spinner','bottlenose','kogia','tigershark','nautilus','triton'],OWNED=['dog','cat']
 export const red=k=>k in RED
-export function guard(k){return red(k)?'멸종위기종이라 사냥할 수 없습니다':LAW.includes(k)?'보호종이라 사냥할 수 없습니다':OWNED.includes(k)?'마을에서 기르는 동물입니다':null}
+export function guard(k){return k=='meko'?'세상에 남은 마지막 한 마리입니다':red(k)?'멸종위기종이라 사냥할 수 없습니다':LAW.includes(k)?'보호종이라 사냥할 수 없습니다':OWNED.includes(k)?'마을에서 기르는 동물입니다':null}
 const FORM={kagu:'ground',notou:'ground',crow:'ground',bat:'batfly',krait:'snake'}
 const info={};export const inf=o=>o.a||(info[o.k]||={...ANIMALS[o.k],R:radius[o.k],form:FORM[o.k]||'big',p:{L:radius[o.k]*1.4}})
 const TOXIC=['puffer','boxfish','stonefish','cone','crown','jelly','uproot','nudi','anemone','star','cushion','bluestar','centipede']

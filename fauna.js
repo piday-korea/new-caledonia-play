@@ -5,7 +5,7 @@ import {loft,plate} from './life.js'
 import {WILD} from './species.js'
 import {fishMesh} from './fish.js'
 import {birdMesh} from './bird.js'
-import {quad,bat,dolphin,lizard,frog,snake,ray} from './beast.js'
+import {quad,croc,bat,dolphin,lizard,frog,snake,ray} from './beast.js'
 import {butterfly,dragonfly,bee,bug,snail,crab} from './insect.js'
 import {sea} from './seabed.js'
 const V=(x,y,z)=>new T.Vector3(x,y,z),C=h=>new T.Color(h),TAU=6.28318,{sin,cos,max,min,abs,hypot,atan2,PI}=Math
@@ -25,7 +25,7 @@ const eyes=(x,y,z,r,c=0x0c0806)=>mir(s=>ell(s*x,y,z,r,r,r,c,c,6))
 const B={}
 // 새: 길이 1로 만들고 나중에 키운다
 B.bird=birdMesh
-Object.assign(B,{quad,batfly:bat,dolphin,gecko:lizard,skink:lizard,frog,snake,ray})
+Object.assign(B,{quad,batfly:bat,dolphin,croc,gecko:lizard,skink:lizard,frog,snake,ray})
 Object.assign(B,{butterfly,dragonfly,bee,bug,snail,crab})
 // 물고기는 fish.js에서 종마다 따로 만든다
 B.fish=fishMesh
@@ -73,17 +73,17 @@ export class Wild{
  // 불빛으로 날아온 벌레
  lured(o,dt){const L=this.lure;if(!L||!this.night||hypot(o.x-L.x,o.z-L.z)>40){o.lu=0;o.hx=o.x;o.hz=o.z;return false}const bug=o.a.form=='bug',q=o.t*(1.6+hash(o.i,3)),r=bug?.9+hash(o.i,4)*1.4:.5+.7*hash(o.i,4),x=L.x+cos(q*(bug?0:1)+o.i)*r,z=L.z+sin(q*(bug?0:1)+o.i)*r,g=this.w.height(o.x,o.z),y=bug&&hypot(o.x-x,o.z-z)<1.5?g:L.y+.3+.45*sin(q*1.7+o.i),d=hypot(x-o.x,y-o.y,z-o.z)||1,s=min(d,(bug?2.6:3.4)*dt);if(d>.15)this.steer(o,atan2(x-o.x,z-o.z),dt*9);o.x+=(x-o.x)/d*s;o.z+=(z-o.z)/d*s;o.y+=(y-o.y)/d*s;if(bug&&o.y<g+.03&&d<.3){o.lu=0;o.hx=o.x;o.hz=o.z}for(const c of o.m.children)if(c.userData.role=='flap')c.rotation.z=c.userData.s*(.1+.8*sin(o.t*34));o.m.position.set(o.x-origin.x,o.y,o.z-origin.z);o.m.rotation.set(0,o.yaw,0,'YXZ');return true}
  steer(o,w,k){o.yaw+=atan2(sin(w-o.yaw),cos(w-o.yaw))*min(1,k)}
- move(o,dt,t,P,d){const a=o.a,f=a.form,p=a.p,w=this.w,ch=o.m.children;o.t+=dt;if(o.lu&&this.lured(o,dt))return;let pit=0,rol=0;const wing=(v,am,b=0)=>{for(const c of ch)if(c.userData.role=='wing')c.rotation.z=c.userData.s*(sin(o.t*v+o.i)*am+b)}
+ move(o,dt,t,P,d){const a=o.a,f=a.form,p=a.p,w=this.w,ch=o.m.children;if(o.ctl){o.ctl(o,dt);return}o.t+=dt;if(o.lu&&this.lured(o,dt))return;let pit=0,rol=0;const wing=(v,am,b=0)=>{for(const c of ch)if(c.userData.role=='wing')c.rotation.z=c.userData.s*(sin(o.t*v+o.i)*am+b)}
   if(f=='perch'){if(o.fl==null){o.wait-=dt;if(a.cat=='새'&&o.br&&this.veg.isGone(o.br))o.wait=0;if(o.wait<0||(d<(3.2+a.R*4)*(P.quiet||1)&&o.wait<7)){this.perch(o,o.hx,o.hz);o.fl=0;o.ax=o.x;o.ay=o.y;o.az=o.z;o.len=max(.7,hypot(o.px-o.x,o.py-o.y,o.pz-o.z)/(5+a.R*6));this.pose(o,true)}else{if(hash(o.t*1.4|0,o.i)>.8)o.yaw+=sin(o.t*3)*dt*2;pit=hash(o.t|0,o.i+3)>.85?.35*abs(sin(o.t*4)):0}}
    else{o.fl+=dt/o.len;const u=min(1,o.fl),s=u*u*(3-2*u);o.x=o.ax+(o.px-o.ax)*s;o.z=o.az+(o.pz-o.az)*s;o.y=o.ay+(o.py-o.ay)*s+sin(u*PI)*(.8+o.len*.5);this.steer(o,atan2(o.px-o.ax,o.pz-o.az),dt*8);wing(p.L>.3?20:34,.85,.1);if(u>=1){o.fl=null;this.pose(o,false)}}}
   else if(f=='soar'||f=='batfly'){const H=a.h||(f=='batfly'?6+p.L*30:12),R=(f=='batfly'?7+p.L*40:10+H*.9)+o.i%5*1.6,v=(a.v||1)*(f=='batfly'?4.2:5.4)/R,q=o.t*v*(o.i%2?1:1)+o.i*.7,x=o.hx+cos(q)*R+sin(q*.37+o.i)*R*.4,z=o.hz+sin(q)*R*.8+cos(q*.53)*R*.3;this.steer(o,atan2(x-o.x,z-o.z),dt*5);o.x=x;o.z=z;const g=max(0,w.height(x,z)),y=g+H*(.75+.25*sin(o.t*.3+o.i))+o.i%4*.6;o.y=o.y==null||abs(o.y-y)>60?y:o.y+(y-o.y)*min(1,dt*1.2);rol=-.3;const gl=f=='soar'&&sin(o.t*.5+o.i)>-.2;wing(f=='batfly'?(p.L<.1?26:9):p.L<.2?24:7,gl?.05:.6,gl?.08:.1)}
   else if(f=='ground'||f=='wade'||f=='quad'||f=='skink'||f=='frog'||f=='crab'||(f=='bug'&&!o.tr&&!o.web)||f=='snail'){let fl=(P.quiet||1)*(a.flee??(f=='quad'?4:f=='ground'||f=='wade'?4.5:f=='skink'||p.S<.06&&f=='crab'?2.2:f=='frog'?1.3:0));const S=a.R,base=f=='snail'?.006:f=='quad'?.35+p.H*.35:f=='frog'?.25:f=='crab'?.12+S*.8:f=='bug'?.06:f=='skink'?.35:.3+S*.3,ph=(o.t+o.i*3)%11;if(o.scare>0){o.scare-=dt;fl=90}let sp=ph<(f=='skink'||f=='frog'?2.2:4.6)?base:0
-    if(o.rage>0){o.rage-=dt;sp=6.7;this.steer(o,atan2(P.x-o.x,P.z-o.z),dt*4.5);if(P.mode!='walk'||d>45)o.rage=0;else if(hypot(o.x-P.x,o.z-P.z)<1.15&&abs(o.y-P.y)<1.2){o.rage=0;o.scare=7;if(!P.rl){P.vx=sin(o.yaw)*6;P.vz=cos(o.yaw)*6;this.bite?.(.28,'멧돼지에게 받혔습니다')}}}else if(d<fl){sp=f=='quad'?min(9,3+p.H*5)*(o.hurt?.6:1):f=='skink'?2.6:f=='crab'?2:f=='frog'?1.6:2.2+S*2;this.steer(o,atan2(o.x-P.x,o.z-P.z),dt*7);if((f=='ground'||f=='wade')&&d<2.6&&!o.up){o.up=.01;this.pose(o,true)}}else if(sp)o.yaw+=sin(o.t*.6+o.i)*dt*.9
-    if(hypot(o.x-o.hx,o.z-o.hz)>(f=='quad'?26:f=='ground'||f=='wade'?13:4)&&d>fl)this.steer(o,atan2(o.hx-o.x,o.hz-o.z),dt*3)
+    if(o.cmd){const c=o.cmd;sp=c.sp;fl=-1;if(c.k)this.steer(o,atan2(c.x-o.x,c.z-o.z),dt*c.k)}else if(d<fl){sp=f=='quad'?min(9,3+p.H*5)*(o.hurt?.6:1):f=='skink'?2.6:f=='crab'?2:f=='frog'?1.6:2.2+S*2;this.steer(o,atan2(o.x-P.x,o.z-P.z),dt*7);if((f=='ground'||f=='wade')&&d<2.6&&!o.up){o.up=.01;this.pose(o,true)}}else if(sp)o.yaw+=sin(o.t*.6+o.i)*dt*.9
+    if(!o.cmd&&hypot(o.x-o.hx,o.z-o.hz)>(f=='quad'?26:f=='ground'||f=='wade'?13:4)&&d>fl)this.steer(o,atan2(o.hx-o.x,o.hz-o.z),dt*3)
     if(o.up){o.up+=dt;sp=6;wing(20,.9,.1);if(o.up>2.6){o.up=0;this.pose(o,false);o.hx=o.x;o.hz=o.z}}
     const nx=o.x+sin(o.yaw)*sp*dt,nz=o.z+cos(o.yaw)*sp*dt,h=w.height(nx,nz),lo=f=='wade'?-.02-(p.lg||.1)*p.L*.7:f=='crab'?-.1:.25;if(h>lo||o.up){o.x=nx;o.z=nz}else o.yaw+=dt*3;o.y=(o.up?max(0,w.height(o.x,o.z)):w.height(o.x,o.z))+(o.up?sin(min(1,o.up/2.6)*PI)*3:0);o.go+=sp*dt;o.v=sp
     const L=f=='quad'?p.H:S,A=sp&&!o.up?sin(o.go/L*(f=='quad'?3.2:5)):0;for(const c of ch){const r=c.userData.role;if(r=='leg'||r=='qleg')c.rotation.x=A*c.userData.s*.5;if(r=='lleg')c.rotation.y=A*c.userData.s*.5;if(r=='cleg')c.rotation.z=A*c.userData.s*.18}
-    if((f=='ground'||f=='wade')&&!sp&&ph>6.5)pit=max(0,sin((ph-6.5)*2.6))*.5;if(f=='frog'&&sp)o.y+=abs(sin(o.t*5))*.06;if(f=='crab'&&p.S<.2)o.m.rotation.y=0;if(f!='frog'&&f!='ground'&&f!='wade'&&d<30){const e=max(.06,S*.6),s=sin(o.yaw),c=cos(o.yaw);pit=-atan2(w.height(o.x+s*e,o.z+c*e)-w.height(o.x-s*e,o.z-c*e),2*e)}}
+    if((f=='ground'||f=='wade')&&!sp&&ph>6.5)pit=max(0,sin((ph-6.5)*2.6))*.5;if(f=='frog'&&sp)o.y+=abs(sin(o.t*5))*.06;if(f=='crab'&&p.S<.2)o.m.rotation.y=0;if(f=='quad'&&d<60){const c=o.cmd,w0=c?.paw?1:0;o.pw=(o.pw||0)+(w0-(o.pw||0))*min(1,dt*6);if(o.pw>.02){const q=max(0,sin(o.t*7));for(const e of ch)if(e.userData.role=='qleg'&&e.position.z>0&&e.position.x*(o.i%2?1:-1)>0)e.rotation.x=o.pw*(-.15-.6*q)}if(c?.daze)rol=.09*sin(o.t*9)}if(f!='frog'&&f!='ground'&&f!='wade'&&d<30){const e=max(.06,S*.6),s=sin(o.yaw),c=cos(o.yaw);pit=-atan2(w.height(o.x+s*e,o.z+c*e)-w.height(o.x-s*e,o.z-c*e),2*e);if(o.pw>.02)pit+=o.pw*.13}}
   else if(f=='gecko'||f=='bug'){if(o.web){pit=PI/2;rol=0}else if(o.tr){pit=-PI/2;const q=(o.t+o.i*2)%13;if(f=='gecko'&&q<1.1){o.y+=dt*.12*(o.i%2?1:-1);const b=o.tr.y;o.y=max(b+.5,min(b+2.6,o.y));const A=sin(o.t*16);for(const c of ch)if(c.userData.role=='lleg')c.rotation.y=A*c.userData.s*.4}}else{o.y=w.height(o.x,o.z)}}
   else if(f=='butterfly'||f=='dragonfly'||f=='bee'){const g=max(0,w.height(o.x,o.z)),q=o.t*(f=='butterfly'?.8:1.3)+o.i*2,R=f=='bee'?1.1:f=='butterfly'?2.8:3.6,rest=f=='butterfly'&&(o.t+o.i*4)%17>13;if(!rest){const x=o.hx+sin(q*.7)*R+sin(q*1.9+o.i)*R*.35,z=o.hz+cos(q*.53)*R+cos(q*2.3)*R*.3;this.steer(o,atan2(x-o.x,z-o.z),dt*7);o.x=x;o.z=z;const y=g+.95+.4*sin(q*1.3)+(f=='butterfly'?.13*sin(o.t*7):0);o.y=o.y<=g+.01?g+.5:o.y+(y-o.y)*min(1,dt*3)}else o.y+=(g+.55-o.y)*min(1,dt*2);for(const c of ch){const r=c.userData.role;if(r=='flap')c.rotation.z=c.userData.s*(rest?1.1+.2*sin(o.t*2):.25+.95*sin(o.t*(p.S>.06?15:22)));if(r=='buzz')c.rotation.z=c.userData.s*.35*sin(o.t*70)}}
   else if(f=='snake'){this.swim(o,dt,P,d,.5);if(d<30){const b=o.m;b.children[0].rotation.y=0}rol=0;pit=0;o.m.rotation.z=0;this.wig(o,d)}

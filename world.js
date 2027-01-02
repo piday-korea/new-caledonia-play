@@ -5,7 +5,7 @@ export const toX=lon=>(lon-LON0)*KX,toZ=lat=>-(lat-LAT0)*KZ,toLon=x=>x/KX+LON0,t
 const CW=.6*KX,CH=.6*KZ,X0=toX(W0),Z0=toZ(N0),NI=9,NJ=6
 export const bounds={x0:X0,z0:Z0,x1:X0+CW*NI,z1:Z0+CH*NJ}
 export const origin={x:0,z:0}
-export const U={uWind:{value:.15},uTime:{value:0},uSun:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},uZen:{value:new T.Color()},uHor:{value:new T.Color()},uUnder:{value:0},uGrass:{value:null},uDirt:{value:null},uWn:{value:null}}
+export const U={uWind:{value:.15},uTime:{value:0},uSun:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},uZen:{value:new T.Color()},uHor:{value:new T.Color()},uUnder:{value:0},uGrass:{value:null},uDirt:{value:null},uWn:{value:null},uBurn:{value:null},uBo:{value:new T.Vector3(0,0,0)}}
 
 // 안개(대기 원근)를 모든 재질에 똑같이 적용
 T.ShaderChunk.fog_fragment=`#ifdef USE_FOG
@@ -58,7 +58,7 @@ function groundMaterial(t){
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uCol:{value:t.col},uNrm:{value:t.nrm}})
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 duv;attribute vec2 dp;attribute float hr;varying float vH;varying vec2 vT;varying vec2 vD;varying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvT=duv;vD=dp;vH=hr;vW=(modelMatrix*vec4(position,1.)).xyz;')
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-uniform sampler2D uCol,uNrm,uGrass,uDirt;uniform float uTime,uUnder;uniform vec3 uSun,uSunC,uZen,uHor;varying vec2 vT;varying vec2 vD;varying vec3 vW;varying float vH;${waterFn}`)
+uniform sampler2D uCol,uNrm,uGrass,uDirt,uBurn;uniform vec3 uBo;uniform float uTime,uUnder;uniform vec3 uSun,uSunC,uZen,uHor;varying vec2 vT;varying vec2 vD;varying vec3 vW;varying float vH;${waterFn}`)
   .replace('#include <map_fragment>',`
  vec3 gEm=vec3(0.);vec4 nm=texture2D(uNrm,vT);vec3 sat=texture2D(uCol,vT).rgb;float dist=length(vW-cameraPosition);
  float hg=vH>900.?(nm.a-.5)*16.:vH;float fw=clamp(fwidth(hg),.02,1.);float wat=max(smoothstep(fw*.5,-fw*.5,hg),smoothstep(.4,.6,nm.b));
@@ -76,6 +76,7 @@ uniform sampler2D uCol,uNrm,uGrass,uDirt;uniform float uTime,uUnder;uniform vec3
   float wet=smoothstep(1.1,.15,hg);land=mix(land,mix(vec3(.60,.50,.36),sat,.35)*(.9+.2*ld*.5),smoothstep(3.2,1.2,hg)*near*step(nm.b,.4)*smoothstep(.06,.2,sat.r+.05));float sn=texture2D(uWn,vD/1.5).z,sr=texture2D(uWn,vec2(vD.x/4.+vD.y/6.,vD.y/3.)).z,tr=texture2D(uWn,vD/8.).z;
   float sandy=max(bright,smoothstep(3.2,1.2,hg))*exp(-dist/45.);land*=mix(1.,(.80+.32*sn)*(.84+.30*sr)*(.9+.2*tr),sandy);N.xz+=sandy*(texture2D(uWn,vD/3.).xy+texture2D(uWn,vD/1.).xy-1.)*.30;
   land*=1.-.38*wet;}
+ if(uBo.z>0.){vec2 bq=(vW.xz-uBo.xy)*uBo.z;float bb=bq.x>0.&&bq.y>0.&&bq.x<1.&&bq.y<1.?texture2D(uBurn,bq).r:0.;float bn=texture2D(uWn,vD/3.).z;bb=smoothstep(.3,.62,bb+(bn-.5)*.45);land=mix(land,vec3(.016,.014,.012)*(.6+1.2*bn)+vec3(.11,.105,.10)*smoothstep(.62,.8,texture2D(uWn,vD/1.3).z),bb*.94);}
  float rough=1.;
  if(wat>.001){float dep=max(0.,-hg);vec3 wn=wnorm(vD,dist);float nv=max(dot(wn,V),.0);float F=.02+.98*pow(1.-nv,5.);F*=mix(1.,.62,smoothstep(300.,9000.,dist));
   vec3 R=reflect(-V,wn);R.y=abs(R.y);vec3 sky=mix(uHor,uZen,pow(R.y,.55));

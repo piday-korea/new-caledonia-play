@@ -8,7 +8,7 @@ const used=new Set(Object.values(TAG).flatMap(t=>t[1]));TAG.fruit=['다른 열�
 const OF={};for(const t in TAG)for(const i of TAG[t][1])OF[i]=t
 export const WAY={grill:['굽기','모닥불에 바로 굽습니다'],boil:['끓이기','냄비와 물이 필요합니다'],steam:['잎에 싸서 찌기','묶을 덩굴 1개가 필요합니다'],mix:['버무리기','불에 익히지 않습니다']}
 // 효과: run 덜 지침, fast 빨리 달림, swim 빨리 헤엄침, calm 동물이 덜 놀람, climb 나무타기가 쉬움, warm 비바람에 지치지 않음
-export const BUFF={run:'지구력',fast:'빠른 발',swim:'물고기 헤엄',calm:'조용한 걸음',climb:'단단한 손',warm:'따뜻한 몸',sick:'배탈'}
+export const BUFF={run:'지구력',fast:'빠른 발',swim:'물고기 헤엄',calm:'조용한 걸음',climb:'단단한 손',warm:'따뜻한 몸',sick:'배탈',venom:'독'}
 // 이름, 방법, 재료, 체력, 효과, 지속 시간(초), 설명, 그림 색
 const D=(n,w,c,eat,b,t,d,k)=>({n,w,c:c.split(' '),eat,b,t,d,k})
 export const DISH={

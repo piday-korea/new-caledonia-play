@@ -128,6 +128,8 @@ add('파충류와 양서류','skink',[
 ['terror','보쿠르거대도마뱀','Phoboscincus bocourti',{L:.5,W:1.1,t:.5,c:[0x6c5c48,0xb0a080,0x2c241c]},'F',{isl:['pin'],w:.12},'길고 굽은 이빨을 가진 큰 도마뱀. 멸종한 줄 알았다가 2003년 일데팽 근처 섬에서 다시 발견됐습니다.']])
 add('파충류와 양서류','frog',[
 ['bellfrog','초록금빛청개구리','Ranoidea aurea',{L:.08,c:[0x4c9a3a,0xe0dcc0,0xb89a40]},'WGT',{act:'N',isl:['gt'],g:2,w:1.6},'이곳에서 만나는 개구리로, 호주에서 들어온 외래종입니다. 토종 양서류는 없습니다.']])
+add('파충류와 양서류','croc',[
+['meko','메코수쿠스','Mekosuchus inexpectatus',{L:2,c:[0x4f4a35,0xb5a988,0x2b281d]},'',{w:0,act:'N',hid:1},'뉴칼레도니아에만 살던 작은 땅악어. 뭉툭한 뒷니로 달팽이를 깨 먹은 것으로 보입니다. 일데팽과 팽다이 동굴에서 뼈가 나왔고, 일데팽의 뼈는 약 3,750년 전 것입니다. 지금은 멸종했으며, 이 게임에만 한 마리 살아 있습니다.']])
 add('파충류와 양서류','snake',[
 ['bluekrait','푸른입술바다뱀','Laticauda laticaudata',{L:1,c:[0x3a7ab8,0xe8dca0,0x10131a],bd:1},'LB',{w:.7,act:'B'},'푸른 바탕에 검은 띠를 두른 바다뱀. 독이 강하지만 순해서 먼저 무는 일은 드뭅니다.'],
 ['olive','올리브바다뱀','Aipysurus laevis',{L:1.3,c:[0x8a8058,0xc8bc90,0x6c6444],bd:0},'L',{w:.6,act:'B'},'산호 틈을 뒤지며 물고기를 찾는, 평생 바다에서만 사는 뱀입니다.'],
@@ -226,6 +228,7 @@ add('물고기','fish',[
 ['blacktip','흑기흉상어','Carcharhinus melanopterus',{L:1.4,h:.2,c:[0x9a9080,0xf0eee8,0x17181c],sk:1},'L',{w:.7,act:'B'},'지느러미 끝이 검은 상어. 무릎 깊이의 얕은 물까지 들어옵니다.'],
 ['greyreef','회색암초상어','Carcharhinus amblyrhynchos',{L:1.7,h:.22,c:[0x70787e,0xe8e8e4,0x40464c],sk:1},'O',{g:3,w:.8,act:'B'},'산호초 바깥 물길을 순찰하는 상어입니다.'],
 ['whitetip','백기흉상어','Triaenodon obesus',{L:1.5,h:.17,c:[0x7c7870,0xe0dcd4,0xf4f4f0],sk:1},'LO',{w:.7,act:'B'},'낮에는 바닥에 누워 쉬는, 지느러미 끝이 흰 상어입니다.'],
+['bullshark','황소상어','Carcharhinus leucas',{L:2.6,h:.26,c:[0x7c8280,0xeeece4,0x666c6a],sk:1},'LO',{w:.06,act:'B'},'민물에도 들어가는 육중한 상어. 둠베아강 같은 강에 새끼가 삽니다. 어스름과 흐린 물에서 특히 위험합니다.'],
 ['tigershark','뱀상어','Galeocerdo cuvier',{L:3.6,h:.23,c:[0x6c7474,0xe8e6de,0x4c5454],pt:['v',12],sk:1},'O',{w:.15,act:'B'},'줄무늬가 있는 큰 상어. 거북부터 죽은 고래까지 가리지 않고 먹습니다.'],
 ['zebra','얼룩말상어','Stegostoma tigrinum',{L:2,h:.16,c:[0xd0b888,0x4c3c28,0xc0a878],pt:['s',0],sk:1,bt:1},'L',{w:.3,act:'B'},'꼬리가 몸 길이만큼 긴 순한 상어. 바닥에서 조개를 찾아 먹습니다.']])
 add('물고기','ray',[
