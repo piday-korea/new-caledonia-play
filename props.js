@@ -1,7 +1,7 @@
 // 명소와 탈것, 바닷속
 import {fishParts,fishMat} from './fish.js'
 import {WILD} from './species.js'
-const SCH=['blueline','damsel1','convict','sergeant','chromis','goatfish','moonwrasse']
+export const SCH=['blueline','damsel1','convict','sergeant','chromis','goatfish','moonwrasse']
 import * as T from './three.min.js'
 import {kaz} from './kaz.js'
 import {rockTex} from './sites.js'

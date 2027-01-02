@@ -75,7 +75,7 @@ export class Houses{
   const used={};q.spots.forEach((s,i)=>{if(hash(seed+i*7,i*3+1)>.62)return;let k=s.L[hash(seed*3+i,i*5)*s.L.length|0];if(used[k])return;used[k]=1;const[x,z]=this.out(b,s.u,s.v),th={k,x,z,y:b.y+s.y,i,b};th.g={x:p.x+i,z:p.z};if(this.gat.out('h',th.g))return;th.m=thing(k);th.m.position.set(s.u,s.y+.004,s.v);th.m.rotation.y=hash(seed,i+40)*6.28;m.add(th.m);b.things.push(th)})
   p.open=1;this.on.set(p,b)}
  close(p){const b=this.on.get(p);this.scene.remove(b.m);b.m.traverse(o=>o.geometry?.dispose());p.open=0;this.on.delete(p)}
- update(dt,P,all){this.t-=dt;if(this.t<=0){this.t=.35;let ch=0;const L=(this.veg.nearP||[]).filter(p=>p.t>6),low=P.mode!='fly'||P.y<60;for(const[p,b]of[...this.on]){
+ update(dt,P,all){this.t-=dt;if(this.t<=0){this.t=.35;let ch=0;const L=(this.veg.nearP||[]).filter(p=>(p.t>6&&p.t<10)),low=P.mode!='fly'||P.y<60;for(const[p,b]of[...this.on]){
    // 지형이 더 자세히 들어오면 건물 목록이 새로 만들어진다. 같은 집이면 이어받고, 달라졌으면 다시 짓는다
    const q=this.veg.cell(floor(p.x/32),floor(p.z/32)).p.find(q=>q.x==p.x&&q.z==p.z&&q.t==p.t);if(!low||!q||hypot(p.x-P.x,p.z-P.z)>58||q!==p&&q.y!=p.y){this.close(p);ch=1}else if(q!==p){this.on.delete(p);q.open=1;b.p=q;this.on.set(q,b);ch=1}}
    L.sort((a,b)=>hypot(a.x-P.x,a.z-P.z)-hypot(b.x-P.x,b.z-P.z));for(const p of L)if(!this.on.has(p)&&low&&hypot(p.x-P.x,p.z-P.z)<42&&this.on.size<14){this.open(p);ch=1;if(!all)break}if(ch)this.veg.lp=null}

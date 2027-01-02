@@ -15,7 +15,7 @@ export class Flora{
  mesh(k){let e=this.im[k];if(e)return e;const b=build(k,this.low),cap=TREE(k)?22:54,mk=(g,m)=>{const i=new T.InstancedMesh(g,m,cap);i.count=0;i.frustumCulled=false;i.castShadow=PLANTS[k].p.H>1.6;i.receiveShadow=true;this.scene.add(i);return i};e=this.im[k]={tk:b.trunk,lb:b.limbs,cap,n:0,f:0,m:0,a:mk(b.solid,this.mat),l:this.low?null:mk(build(k,1).solid,this.mat),c:b.fruit?mk(b.fruit,this.fm):null};if(e.l&&!TREE(k))e.l.castShadow=false;return e}
  cell(i,j,S,tree){const key=(tree?'t':'h')+i+'_'+j;let c=this.cells.get(key);if(c&&c.ver===this.w.ver)return c.p;const p=[],w=this.w,N=tree?2:this.low?3:6;for(let n=0;n<N;n++){const x=(i+hash(i*13+n*3,j*7+n+(tree?5:0)))*S,z=(j+hash(i*5+n,j*19+n*11+(tree?3:0)))*S,zs=zones(w,x,z);if(!zs)continue;const r=hash(i*7+n*13,j*3+n*5),is=isle(x,z);if(tree&&hash(n+i,j*3)>(zs=='T'?.85:zs=='G'?.12:zs=='B'?.5:.6))continue
     let s=0;const L=[];for(const k of this.keys){const a=PLANTS[k];if(TREE(k)!=tree||!a.Z.includes(zs)||(a.isl&&!a.isl.includes(is)))continue;s+=a.w;L.push(k)}if(!L.length)continue;let q=r*s,k=L[0];for(const u of L)if((q-=PLANTS[u].w)<=0){k=u;break}
-    if(w.slope(x,z)>1.1||this.veg.off.some(o=>(o[0]-x)**2+(o[1]-z)**2<o[2]**2))continue;if(tree||PLANTS[k].p.H>1.5){const v=[...this.veg.cell(Math.floor(x/32),Math.floor(z/32)).p];if(v.some(o=>hypot(o.x-x,o.z-z)<(o.t>6?9*o.s:tree?2.4:1.2)))continue}
+    if(w.slope(x,z)>1.1||this.veg.off.some(o=>(o[0]-x)**2+(o[1]-z)**2<o[2]**2))continue;if(tree||PLANTS[k].p.H>1.5){const v=[...this.veg.cell(Math.floor(x/32),Math.floor(z/32)).p];if(v.some(o=>hypot(o.x-x,o.z-z)<((o.t>6&&o.t<10)?9*o.s:tree?2.4:1.2)))continue}
     const g=tree?1:PLANTS[k].p.H<1?3:1;for(let u=0;u<g;u++){const X=x+(u?cos(u*2.1+n)*1.1:0),Z=z+(u?sin(u*2.1+n)*1.1:0),h=w.height(X,Z);if(h<.3||this.veg.housed(X,Z,tree||PLANTS[k].p.H>1?2:.5))continue;p.push({k,x:X,y:h-.02,z:Z,a:hash(u+n,i+j)*TAU,s:.78+.45*hash(n+u*3,i),R:PLANTS[k].R,tr:tree})}}
   this.cells.set(key,{ver:w.ver,p});return p}
  update(P,agl){if(agl>140){if(!this.hid){this.hid=1;for(const k in this.im){const e=this.im[k];for(const m of[e.a,e.l,e.c])if(m)m.count=0}this.near=[];this.fruits=[];this.colliders=[];this.key=''}return}this.hid=0
@@ -27,4 +27,4 @@ export class Flora{
   if(this.cells.size>1500)this.cells.clear()}
 }
 // 숲 나무 모형(veg.js)의 종 이름
-export const treeKey=(p,w)=>p.t==2?'niaouli':p.t==4?'column':p.t==5?'coconut':p.t==6?'treefern':p.t==3&&w.cls(p.x,p.z)==95?'rhizo':null
+export const treeKey=(p,w)=>p.t==2?'niaouli':p.t==4?'column':p.t==5?'coconut':p.t==6?'treefern':p.t==10?'rhizo':null

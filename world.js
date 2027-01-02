@@ -5,7 +5,7 @@ export const toX=lon=>(lon-LON0)*KX,toZ=lat=>-(lat-LAT0)*KZ,toLon=x=>x/KX+LON0,t
 const CW=.6*KX,CH=.6*KZ,X0=toX(W0),Z0=toZ(N0),NI=9,NJ=6
 export const bounds={x0:X0,z0:Z0,x1:X0+CW*NI,z1:Z0+CH*NJ}
 export const origin={x:0,z:0}
-export const U={uWind:{value:.15},uTime:{value:0},uSun:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},uZen:{value:new T.Color()},uHor:{value:new T.Color()},uUnder:{value:0},uGrass:{value:null},uDirt:{value:null},uWn:{value:null},uBurn:{value:null},uBo:{value:new T.Vector3(0,0,0)}}
+export const U={uWind:{value:.15},uTime:{value:0},uSun:{value:new T.Vector3(0,1,0)},uSunC:{value:new T.Color()},uZen:{value:new T.Color()},uHor:{value:new T.Color()},uUnder:{value:0},uGrass:{value:null},uDirt:{value:null},uWn:{value:null},uBurn:{value:null},uBo:{value:new T.Vector3(0,0,0)},uCa:{value:null},uCb:{value:null},uCm:{value:0},uCk:{value:0},uOr:{value:new T.Vector3}}
 
 // 안개(대기 원근)를 모든 재질에 똑같이 적용
 T.ShaderChunk.fog_fragment=`#ifdef USE_FOG
@@ -35,6 +35,9 @@ class Tile{
    const gx=(Math.max(b,0)+Math.max(f,0)-Math.max(a,0)-Math.max(e,0))/2/sx,gz=(Math.max(e,0)+Math.max(f,0)-Math.max(a,0)-Math.max(b,0))/2/sz,q=1/Math.sqrt(gx*gx+gz*gz+1),o=(j*mx+i)*4,h=(a+b+e+f)/4
    N[o]=127.5-gx*q*127;N[o+1]=127.5-gz*q*127;N[o+2]=C[k]==80&&h>0?255:0;N[o+3]=Math.max(0,Math.min(255,128+h*16))}
   const t=this.nrm=new T.DataTexture(N,mx,my);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true
+  // 맹그로브가 얼마나 가까운지 (둘레 5칸 평균). 강물 빛깔과 진흙 바닥에 쓴다
+  {const A=new Float32Array((nx+1)*(ny+1)),M=new Uint8Array(mx*my),r=5;let any=0;for(let j=0;j<ny;j++){let s=0;for(let i=0;i<nx;i++){if(C[j*nx+i]==95){s++;any=1}A[(j+1)*(nx+1)+i+1]=A[j*(nx+1)+i+1]+s}}if(any)for(let j=0;j<my;j++)for(let i=0;i<mx;i++){const a=Math.max(0,i-r),b=Math.min(nx,i+r+1),c=Math.max(0,j-r),d=Math.min(ny,j+r+1);M[j*mx+i]=Math.min(255,(A[d*(nx+1)+b]-A[c*(nx+1)+b]-A[d*(nx+1)+a]+A[c*(nx+1)+a])/((b-a)*(d-c))*640)}
+   const q=this.mg=new T.DataTexture(M,mx,my,T.RedFormat);q.unpackAlignment=1;q.magFilter=q.minFilter=T.LinearFilter;q.needsUpdate=true}
   const k=this.col=new T.Texture(c);k.flipY=false;k.colorSpace=T.SRGBColorSpace;k.anisotropy=aniso;k.minFilter=T.LinearMipmapLinearFilter;k.needsUpdate=true
   this.mat=groundMaterial(this);this.state=2;return this}
  has(x,z){return x>=this.x0&&x<=this.x0+this.w&&z>=this.z0&&z<=this.z0+this.h}
@@ -43,7 +46,7 @@ class Tile{
   for(let n=0;n<4;n++){const jj=Math.min(ny-1,Math.max(0,j+n-1))*nx;let r=0;for(let m=0;m<4;m++)r+=p[m]*H[jj+Math.min(nx-1,Math.max(0,i+m-1))];s+=q[n]*r}return s}
  cls(x,z){const i=Math.round((x-this.x0)/this.w*(this.nx-1)),j=Math.round((z-this.z0)/this.h*(this.ny-1));return this.C[Math.max(0,Math.min(this.ny-1,j))*this.nx+Math.max(0,Math.min(this.nx-1,i))]}
  rgb(x,z,o){const i=Math.min(this.sw-1,Math.max(0,(x-this.x0)/this.w*this.sw|0)),j=Math.min(this.sh-1,Math.max(0,(z-this.z0)/this.h*this.sh|0)),k=(j*this.sw+i)*4;const f=v=>Math.pow(v/255,2.2);o[0]=f(this.S[k]);o[1]=f(this.S[k+1]);o[2]=f(this.S[k+2]);return o}
- free(){this.col.image.close?.();this.col.dispose();this.nrm.dispose();this.mat.dispose();this.H=this.C=this.S=null;this.state=0}
+ free(){this.col.image.close?.();this.col.dispose();this.nrm.dispose();this.mg.dispose();this.mat.dispose();this.H=this.C=this.S=null;this.state=0}
 }
 
 export const waterFn=`
@@ -55,15 +58,15 @@ float caus(vec2 p){float a=texture2D(uWn,p/8.+uTime*.018).z,b=texture2D(uWn,p/6.
 
 function groundMaterial(t){
  const m=new T.MeshStandardMaterial({roughness:1,metalness:0,side:T.DoubleSide})
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uCol:{value:t.col},uNrm:{value:t.nrm}})
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uCol:{value:t.col},uNrm:{value:t.nrm},uMg:{value:t.mg}})
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 duv;attribute vec2 dp;attribute float hr;varying float vH;varying vec2 vT;varying vec2 vD;varying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvT=duv;vD=dp;vH=hr;vW=(modelMatrix*vec4(position,1.)).xyz;')
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-uniform sampler2D uCol,uNrm,uGrass,uDirt,uBurn;uniform vec3 uBo;uniform float uTime,uUnder;uniform vec3 uSun,uSunC,uZen,uHor;varying vec2 vT;varying vec2 vD;varying vec3 vW;varying float vH;${waterFn}`)
+uniform sampler2D uCol,uNrm,uGrass,uDirt,uBurn,uMg,uMt,uWt;uniform mat4 uMm;uniform float uMk,uMir,uWind;uniform vec4 uWk;uniform vec3 uBo;uniform float uTime,uUnder;uniform vec3 uSun,uSunC,uZen,uHor;varying vec2 vT;varying vec2 vD;varying vec3 vW;varying float vH;${waterFn}`)
   .replace('#include <map_fragment>',`
  vec3 gEm=vec3(0.);vec4 nm=texture2D(uNrm,vT);vec3 sat=texture2D(uCol,vT).rgb;float dist=length(vW-cameraPosition);
  float hg=vH>900.?(nm.a-.5)*16.:vH;float fw=clamp(fwidth(hg),.02,1.);float wat=max(smoothstep(fw*.5,-fw*.5,hg),smoothstep(.4,.6,nm.b));
  vec3 N=vec3(nm.r*2.-1.,0.,nm.g*2.-1.);N.y=sqrt(max(.02,1.-dot(N.xz,N.xz)));vec3 V=normalize(cameraPosition-vW);
- if(wat>.5&&uUnder>.5)discard;
+ if(wat>.5&&uUnder+uMir>.5)discard;float mg=texture2D(uMg,vT).r;float muddy=smoothstep(.12,.5,mg);
  vec3 land=sat;
  {float near=exp(-dist/220.);float green=smoothstep(-.012,.02,sat.g-sat.r);float bright=smoothstep(.28,.5,sat.r);
   vec3 g1=texture2D(uGrass,vD/3.).rgb,g2=texture2D(uGrass,vD/16.).rgb,d1=texture2D(uDirt,vD/2.).rgb,d2=texture2D(uDirt,vD/12.).rgb;
@@ -75,17 +78,27 @@ uniform sampler2D uCol,uNrm,uGrass,uDirt,uBurn;uniform vec3 uBo;uniform float uT
   land*=mix(1.,.82+.36*br,exp(-dist/900.));
   float wet=smoothstep(1.1,.15,hg);land=mix(land,mix(vec3(.60,.50,.36),sat,.35)*(.9+.2*ld*.5),smoothstep(3.2,1.2,hg)*near*step(nm.b,.4)*smoothstep(.06,.2,sat.r+.05));float sn=texture2D(uWn,vD/1.5).z,sr=texture2D(uWn,vec2(vD.x/4.+vD.y/6.,vD.y/3.)).z,tr=texture2D(uWn,vD/8.).z;
   float sandy=max(bright,smoothstep(3.2,1.2,hg))*exp(-dist/45.);land*=mix(1.,(.80+.32*sn)*(.84+.30*sr)*(.9+.2*tr),sandy);N.xz+=sandy*(texture2D(uWn,vD/3.).xy+texture2D(uWn,vD/1.).xy-1.)*.30;
-  land*=1.-.38*wet;}
+  land*=1.-.38*wet;
+  // 맹그로브 둑: 모래가 아니라 젖은 진흙과 낙엽
+  float mu=muddy*near*smoothstep(4.5,1.2,hg);vec3 md=mix(vec3(.050,.036,.022),vec3(.105,.076,.045),smoothstep(.3,.75,br*.5+ld*.28))*clamp(ld,.45,1.6);land=mix(land,md*(1.-.45*wet),mu*.92);land=mix(land,land*vec3(.62,.60,.50),muddy*(1.-near)*.5);}
  if(uBo.z>0.){vec2 bq=(vW.xz-uBo.xy)*uBo.z;float bb=bq.x>0.&&bq.y>0.&&bq.x<1.&&bq.y<1.?texture2D(uBurn,bq).r:0.;float bn=texture2D(uWn,vD/3.).z;bb=smoothstep(.3,.62,bb+(bn-.5)*.45);land=mix(land,vec3(.016,.014,.012)*(.6+1.2*bn)+vec3(.11,.105,.10)*smoothstep(.62,.8,texture2D(uWn,vD/1.3).z),bb*.94);}
  float rough=1.;
- if(wat>.001){float dep=max(0.,-hg);vec3 wn=wnorm(vD,dist);float nv=max(dot(wn,V),.0);float F=.02+.98*pow(1.-nv,5.);F*=mix(1.,.62,smoothstep(300.,9000.,dist));
+ if(wat>.001){float dep=max(0.,-hg);vec3 wn=wnorm(vD,dist);
+  // 강과 맹그로브 물길은 잔잔하고, 바다와 바람 부는 날은 거칠다
+  float calm=clamp(muddy+step(.4,nm.b)*.7,0.,1.)*(1.-.6*smoothstep(.2,.9,uWind));wn.xz*=mix(1.,.30,calm);
+  vec4 wk=vec4(0.);if(uWk.w>.5){vec2 q=(vW.xz-uWk.xy)*uWk.z;vec2 e=min(q,1.-q);if(min(e.x,e.y)>0.){wk=texture2D(uWt,vec2(q.x,1.-q.y));wk*=smoothstep(0.,.06,min(e.x,e.y))*exp(-dist/150.);wn.xz+=wk.yz*.5;}}
+  wn=normalize(wn);float nv=max(dot(wn,V),.0);float F=.02+.98*pow(1.-nv,5.);F*=mix(1.,.62,smoothstep(300.,9000.,dist));
   vec3 R=reflect(-V,wn);R.y=abs(R.y);vec3 sky=mix(uHor,uZen,pow(R.y,.55));
+  float mk=0.;if(uMk>0.&&vW.y<.3){vec4 q=uMm*vec4(vW.x,0.,vW.z,1.);vec2 u=q.xy/q.w;vec2 fv=normalize(-V.xz),off=vec2(dot(wn.xz,vec2(-fv.y,fv.x)),dot(wn.xz,fv));float am=mix(.34,.10,smoothstep(4.,120.,dist));u+=off*vec2(.55,1.1)*am;vec2 e=min(u,1.-u);mk=uMk*mix(.72,1.,calm)*smoothstep(-.02,.03,min(e.x,e.y));u=clamp(u,.002,.998);
+   vec3 m=texture2D(uMt,u).rgb*.5+texture2D(uMt,u+vec2(0.,.008)*am*6.).rgb*.25+texture2D(uMt,u-vec2(0.,.008)*am*6.).rgb*.25;sky=mix(sky,min(m,vec3(3.)),mk);}
   float sp=pow(max(dot(R,uSun),0.),mix(420.,90.,smoothstep(50.,4000.,dist)));
-  float nearW=exp(-dist/120.);vec3 body=sat*1.05;
-  vec3 bed=mix(vec3(.55,.52,.40),sat,.5)*(.72+.6*caus(vD)*(1.-smoothstep(1.,6.,dep)));body=mix(body,bed*exp(-dep*vec3(.42,.09,.07)),nearW*smoothstep(5.,.3,dep)*(1.-nm.b));
-  float fn=texture2D(uWn,vD/12.+uTime*.01).z;float s1=.28+.22*sin(uTime*.55+fn*5.+vD.x*.06);float foam=smoothstep(.16,.0,abs(dep-s1))*smoothstep(.38,.62,fn)+smoothstep(.10,0.,dep)*.55;foam*=exp(-dist/170.)*(1.-nm.b);
-  vec3 c=mix(body*(1.-F),vec3(.9),foam*.8);land=mix(land,c,wat);N=normalize(mix(N,vec3(0.,1.,0.),wat));
-  gEm=wat*(1.-foam*.8)*(F*sky+uSunC*sp*mix(.9,.35,smoothstep(100.,6000.,dist))*step(.0,uSun.y));}
+  float nearW=exp(-dist/120.);
+  // 물빛: 산호 바다는 위성 사진의 빛깔 그대로, 강은 나뭇잎 물이 든 어두운 갈녹색
+  float blue=smoothstep(.0,.07,sat.b-sat.r);vec3 body=sat*mix(.62,1.05,blue);vec3 tan_=mix(vec3(.020,.024,.014),sat*.35,.25);float dark=max(muddy,step(.4,nm.b)*.75*(1.-blue*.5));body=mix(body,tan_,dark);
+  vec3 bed=mix(vec3(.55,.52,.40),sat,.5)*(.72+.6*caus(vD)*(1.-smoothstep(1.,6.,dep)));bed=mix(bed,vec3(.085,.062,.032),muddy);body=mix(body,bed*exp(-dep*mix(vec3(.42,.09,.07),vec3(1.1,1.25,1.9),muddy)),nearW*smoothstep(5.,.3,dep)*(1.-nm.b));
+  float fn=texture2D(uWn,vD/12.+uTime*.01).z;float s1=.28+.22*sin(uTime*.55+fn*5.+vD.x*.06);float foam=smoothstep(.16,.0,abs(dep-s1))*smoothstep(.38,.62,fn)+smoothstep(.10,0.,dep)*.55;foam*=exp(-dist/170.)*(1.-nm.b)*(1.-.93*muddy);float wf=0.;if(wk.x>.01){float f1=texture2D(uWn,vD/1.1+wn.xz*.05).z,f2=texture2D(uWn,vD/3.).z,f3=texture2D(uWn,vD*2.67).z;float pt=1.-abs(f1*2.-1.)*.75-abs(f2*2.-1.)*.35;pt=pt*.72+f3*.28;float q=min(wk.x,1.);wf=smoothstep(1.02-q*1.05,1.22-q*.72,pt)*smoothstep(0.,.12,q);}
+  vec3 c=mix(body*(1.-F),vec3(.9),foam*.8);c=mix(c,vec3(.82,.84,.80),min(1.,wf)*.86);foam=max(foam,wf);land=mix(land,c,wat);N=normalize(mix(N,vec3(0.,1.,0.),wat));
+  gEm=wat*(1.-foam*.8)*(F*sky+uSunC*sp*mix(.9,.35,smoothstep(100.,6000.,dist))*step(.0,uSun.y)*(1.-.55*mk));}
  diffuseColor.rgb=land;`)
   .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(N,0.)).xyz);')
   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gEm;')}
@@ -149,13 +162,14 @@ export function noiseTex(n=256){const H=new Float32Array(n*n);const P=(f,s)=>{co
 // 하늘
 export function makeSky(){const m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,depthTest:false,uniforms:{...U,uNight:{value:0},uCloud:{value:.5},uGloom:{value:0}},
  vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
- fragmentShader:`uniform sampler2D uWn;uniform vec3 uSun,uSunC,uZen,uHor;uniform float uTime,uNight,uCloud,uUnder,uGloom;varying vec3 d;
+ fragmentShader:`uniform sampler2D uWn;uniform vec3 uSun,uSunC,uZen,uHor;uniform float uTime,uNight,uCloud,uUnder,uGloom,uCm,uCk;uniform sampler2D uCa,uCb;varying vec3 d;
  float f(vec2 p){return texture2D(uWn,p).z*.5+texture2D(uWn,p*2.1+.3).z*.27+texture2D(uWn,p*4.7+.7).z*.15+texture2D(uWn,p*11.).z*.08;}
  float h3(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
  void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(uHor,uZen,1.-exp(-y*3.6));float s=max(dot(v,uSun),0.);
  c+=uSunC*(pow(s,8.)*.05+pow(s,64.)*.10+smoothstep(.99985,.99996,s)*30.)*step(-.03,uSun.y+.03);
  if(uNight>.01){vec3 q=floor(v*210.);float st=step(.9975,h3(q))*smoothstep(.5,.0,length(fract(v*210.)-.5));c+=st*uNight*.9*smoothstep(0.,.3,y);}
- if(v.y>.015){vec2 p=v.xz/(v.y+.09)*.075+vec2(uTime*.00035,0.);float n=f(p),n2=f(p+uSun.xz*.012);float a=smoothstep(.50,.72,n+(uCloud-.5)*.3);float lit=clamp(.62+(n-n2)*4.5,.25,1.2);
+ if(uCk>.5){if(v.y>0.){vec2 q=vec2(atan(v.x,v.z)/6.28318+.5,pow(asin(min(v.y,1.))/1.5708,.4545));vec2 e=.75/vec2(textureSize(uCa,0));vec4 k=vec4(0.);for(int i=0;i<4;i++){vec2 o=q+e*vec2(i<2?-1.:1.,mod(float(i),2.)*2.-1.);k+=mix(textureLod(uCa,o,0.),textureLod(uCb,o,0.),uCm)*.25;}if(k.a>.002){float af=k.b;vec3 cl=uSunC*k.r*1.75+mix(uHor,uZen,.35)*k.g*mix(.82,.5,uGloom);cl=mix(c*k.a,cl,af);c=c*(1.-k.a)+cl;}}}
+ else if(v.y>.015){vec2 p=v.xz/(v.y+.09)*.075+vec2(uTime*.00035,0.);float n=f(p),n2=f(p+uSun.xz*.012);float a=smoothstep(.50,.72,n+(uCloud-.5)*.3);float lit=clamp(.62+(n-n2)*4.5,.25,1.2);
   vec3 cl=mix(uHor*.75,uSunC*.30+uHor*.5,lit);cl=mix(cl,uHor*(.42+.5*lit),uGloom);c=mix(c,cl,a*.9*smoothstep(.015,.16,v.y));}
  c=mix(c,uHor*(.8+.25*y),uGloom*.5*smoothstep(.0,-.05,-v.y));
  gl_FragColor=vec4(c,1.);

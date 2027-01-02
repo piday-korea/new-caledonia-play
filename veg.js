@@ -4,7 +4,9 @@ import {GLTFLoader} from './loaders.min.js'
 import {origin,hash,U,toLon,toLat} from './world.js'
 import {build,plantMat,plantTex,Green} from './plant.js'
 const{abs}=Math
-const SP=['broad','broad2','niaouli','bush','araucaria','palm','fern','house','house2','block']
+const SP=['broad','broad2','niaouli','bush','araucaria','palm','fern','house','house2','block','mangro']
+// 멀리서 보이는 그림판에서의 칸 (집 3종은 그림판을 쓰지 않는다)
+const SLOT=t=>t==10?7:t
 const tl=new T.TextureLoader()
 const tex=(u,srgb=1)=>{const t=tl.load('data/'+u);t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
 export function wind(m,k){m.onBeforeCompile=s=>{s.uniforms.uTime=U.uTime;s.uniforms.uWind=U.uWind;s.vertexShader='uniform float uTime,uWind;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -32,24 +34,24 @@ export class Veg{
   const tint={broad:0x9fb07a,broad2:0x8ba36c}
   this.pro={}
   const pm=this.pm=plantMat(this.q.low),low=this.q.low?1:0
-  for(const[n,k]of[['broad'],['broad2'],['niaouli','niaouli'],['bush','bushy'],['araucaria','column'],['palm','coconut'],['fern','treefern']]){if(k){const b=build(k,low);this.pro[n]={trunk:b.trunk,limbs:b.limbs,parts:[[b.solid,pm]],cap:n=='bush'?140:90};continue}
+  for(const[n,k]of[['broad'],['broad2'],['niaouli','niaouli'],['bush','bushy'],['araucaria','column'],['palm','coconut'],['fern','treefern'],['mangro','mangro']]){if(k){const b=build(k,low);this.pro[n]={trunk:b.trunk,limbs:b.limbs,parts:[[b.solid,pm]],cap:n=='bush'?140:n=='mangro'?(this.q.low?60:190):90};continue}
    const ms=[];g.scene.getObjectByName(n).traverse(c=>{if(c.isMesh)ms.push(c)});const[b,l]=ms,bm=new T.MeshLambertMaterial({map:bark,bumpMap:this.q.low?null:bark,bumpScale:5,color:n=='broad'?0xd8c8b4:0xc4b8a8})
    const lm=wind(new T.MeshLambertMaterial({map:leaf[n],color:new T.Color(tint[n]).multiplyScalar(1.45),alphaTest:.42,side:T.DoubleSide,emissiveMap:leaf[n],emissive:new T.Color(tint[n]).multiplyScalar(.16)}),.006)
    this.pro[n]={trunk:trunkOf(b.geometry),bark:b.geometry,parts:[[b.geometry,bm],[l.geometry,lm]],cap:90}}
   const wm=new T.MeshLambertMaterial({map:wallTex()});wm.onBeforeCompile=s=>{s.vertexShader='attribute vec3 color;varying vec3 vK;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvK=color;');s.fragmentShader='varying vec3 vK;\n'+s.fragmentShader.replace('#include <color_fragment>','if(vK.x<0.){diffuseColor.rgb=vColor.rgb;}else{diffuseColor.rgb*=vK*mix(vec3(1.),vColor.rgb,.18);}')}
   this.pro.house={parts:[[houseGeo(11,8,2.9,2.3),wm]],cap:220};this.pro.house2={parts:[[houseGeo(15,8.5,3.1,2),wm]],cap:220};this.pro.block={parts:[[houseGeo(22,13,12.5,0,1),wm]],cap:120}
-  for(const n of SP){const p=this.pro[n];p.im=p.parts.map(([g,m],i)=>{const im=new T.InstancedMesh(g,m,p.cap);im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(p.cap*3).fill(1),3);im.count=0;im.castShadow=true;im.receiveShadow=i==0;im.frustumCulled=false;this.scene.add(im);return im})}
+  for(const n of SP){const p=this.pro[n];p.im=p.parts.map(([g,m],i)=>{const im=new T.InstancedMesh(g,m,p.cap);im.instanceColor=new T.InstancedBufferAttribute(new Float32Array(p.cap*3).fill(1),3);im.count=0;im.castShadow=true;im.receiveShadow=i==0||!this.q.mobile;im.frustumCulled=false;this.scene.add(im);return im})}
   await Promise.all([bark,...plantTex(this.q.low),...Object.values(leaf)].map(t=>new Promise(r=>{const f=()=>t.image&&t.image.complete!==false&&t.image.width?r():setTimeout(f,30);f()})))
   this.impostors(ren);this.grassInit()}
- impostors(ren){const n=7,S=this.q.low?192:256,rt=new T.WebGLRenderTarget(S*4,S*2,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});this.rt=rt;const sc=new T.Scene();sc.add(new T.HemisphereLight(0xffffff,0x777766,1.7));const d=new T.DirectionalLight(0xffffff,1.9);d.position.set(.4,1,.7);sc.add(d)
+ impostors(ren){const n=8,S=this.q.low?192:256,rt=new T.WebGLRenderTarget(S*4,S*2,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});this.rt=rt;const sc=new T.Scene();sc.add(new T.HemisphereLight(0xffffff,0x777766,1.7));const d=new T.DirectionalLight(0xffffff,1.9);d.position.set(.4,1,.7);sc.add(d)
   const cam=new T.OrthographicCamera();ren.setRenderTarget(rt);ren.setClearColor(0x56663a,0);ren.clear();this.size=[]
-  for(let i=0;i<n;i++){const p=this.pro[SP[i]];const gr=new T.Group();const bb=new T.Box3();for(const[g,m]of p.parts){const k=m.clone();k.fog=false;k.onBeforeCompile=()=>{};gr.add(new T.Mesh(g,k));g.computeBoundingBox();bb.union(g.boundingBox)}sc.add(gr)
+  for(let i=0;i<n;i++){const p=this.pro[SP[i==7?10:i]];const gr=new T.Group();const bb=new T.Box3();for(const[g,m]of p.parts){const k=m.clone();k.fog=false;k.onBeforeCompile=()=>{};gr.add(new T.Mesh(g,k));g.computeBoundingBox();bb.union(g.boundingBox)}sc.add(gr)
    const R=Math.max(-bb.min.x,bb.max.x,-bb.min.z,bb.max.z),H=bb.max.y,s=Math.max(R*2,H);this.size.push(s);cam.left=-s/2;cam.right=s/2;cam.top=s;cam.bottom=0;cam.near=.1;cam.far=200;cam.position.set(0,0,90);cam.updateProjectionMatrix();rt.viewport.set(i%4*S,(i>>2)*S,S,S);rt.scissor.copy(rt.viewport);rt.scissorTest=true;ren.setRenderTarget(rt);ren.render(sc,cam);sc.remove(gr)}
   ren.setRenderTarget(null)
   const CAP=this.cap=this.q.low?7000:13000,g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,-.5,1,0,.5,1,0],3));g.setIndex([0,1,2,2,1,3]);this.ia=new T.InstancedBufferAttribute(new Float32Array(CAP*4),4);this.ib=new T.InstancedBufferAttribute(new Float32Array(CAP*4),4);g.setAttribute('ia',this.ia);g.setAttribute('ib',this.ib);g.instanceCount=0
   const m=this.bm=new T.ShaderMaterial({uniforms:{...U,map:{value:rt.texture},off:{value:new T.Vector3()},amb:{value:new T.Color()},fogColor:{value:new T.Color()},fogDensity:{value:0},px:{value:S}},side:T.DoubleSide,
-   vertexShader:`attribute vec4 ia,ib;uniform vec3 off;varying vec2 v;varying vec3 tn;varying float dd;void main(){vec3 p=ia.xyz-off;vec3 c=cameraPosition-p;dd=length(c);vec2 r=normalize(vec2(c.z,-c.x));float s=ia.w*(1.-smoothstep(.80,.97,abs(c.y)/dd));float k=ib.w;float fl=fract(ia.x*.37)>.5?1.:-1.;p.xz+=r*position.x*s;p.y+=position.y*s;v=(vec2(mod(k,4.),floor(k/4.))+vec2(position.x*fl*.98+.5,position.y*.98+.01))*vec2(.25,.5);tn=ib.rgb;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-   fragmentShader:`uniform sampler2D map;uniform vec3 uSunC,amb,fogColor;uniform float fogDensity;varying vec2 v;varying vec3 tn;varying float dd;void main(){vec4 t=texture2D(map,v);if(t.a<.38)discard;vec3 c=t.rgb/max(t.a,.5)*tn*(amb+uSunC*.62);gl_FragColor=vec4(mix(c,fogColor,1.-exp(-fogDensity*dd)),1.);
+   vertexShader:`attribute vec4 ia,ib;uniform vec3 off;varying vec2 v;varying vec3 tn;varying float dd;varying vec3 nn;varying float hh;void main(){vec3 p=ia.xyz-off;vec3 c=cameraPosition-p;dd=length(c);vec2 r=normalize(vec2(c.z,-c.x));float s=ia.w*(1.-smoothstep(.80,.97,abs(c.y)/dd));float k=ib.w;float fl=fract(ia.x*.37)>.5?1.:-1.;p.xz+=r*position.x*s;p.y+=position.y*s;v=(vec2(mod(k,4.),floor(k/4.))+vec2(position.x*fl*.98+.5,position.y*.98+.01))*vec2(.25,.5);tn=ib.rgb;hh=position.y;nn=normalize(vec3(r.x,0.,r.y)*position.x*2.2+vec3(0.,1.,0.)*(position.y-.28)*1.5+normalize(c)*.55);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+   fragmentShader:`uniform sampler2D map;uniform vec3 uSunC,amb,fogColor;uniform float fogDensity;uniform vec3 uSun;varying vec2 v;varying vec3 tn;varying float dd;varying vec3 nn;varying float hh;void main(){vec4 t=texture2D(map,v);if(t.a<.38)discard;vec3 c=t.rgb/max(t.a,.5)*tn*(amb*mix(.42,1.25,smoothstep(.0,.8,hh))+uSunC*1.25*pow(max(dot(normalize(nn),uSun)*.75+.25,0.),1.4)*mix(.3,1.,smoothstep(.12,.55,hh)));gl_FragColor=vec4(mix(c,fogColor,1.-exp(-fogDensity*dd)),1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    }`})
@@ -73,13 +75,16 @@ export class Veg{
  houses(i,j){return this.town(i,j).filter(p=>{for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const q of this.town(a,b))if(q!==p&&(q.pr>p.pr||q.pr==p.pr&&q.x>p.x)&&lap(p,q))return false;return true})}
  // 건물 바닥 안인지 (m: 여유)
  housed(x,z,m=.3){const i=Math.floor(x/32),j=Math.floor(z/32);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const p of this.town(a,b)){const dx=x-p.x,dz=z-p.z;if(dx*dx+dz*dz>300)continue;const c=Math.cos(p.g),s=Math.sin(p.g);if(Math.abs(dx*c-dz*s)<p.W+m&&Math.abs(dx*s+dz*c)<p.D+m)return true}return false}
+ // 맹그로브 물가인지: 둘레 46m 안에 맹그로브가 있는 낮은 곳
+ swamp(x,z){const w=this.w;if(w.cls(x,z)==95)return true;for(const[a,b]of[[24,0],[-24,0],[0,24],[0,-24],[46,0],[-46,0],[0,46],[0,-46]])if(w.cls(x+a,z+b)==95)return true;return false}
  // 32m 칸 하나의 식생을 결정 (같은 자리는 항상 같은 결과)
- cell(i,j){const k=i+'_'+j;let c=this.cells.get(k);if(c&&c.ver===this.w.ver)return c;c={ver:this.w.ver,p:[]};const N=18,rgb=[0,0,0],w=this.w
+ cell(i,j){const k=i+'_'+j;let c=this.cells.get(k);if(c&&c.ver===this.w.ver)return c;c={ver:this.w.ver,p:[]};const N=this.swamp(i*32+16,j*32+16)?34:18,rgb=[0,0,0],w=this.w
   const loy=toLon(i*32)>166.0&&toLat(j*32)>-22.0&&toLon(i*32)+toLat(j*32)*.9>147.6, south=toLat(j*32)<-21.95
-  for(let n=0;n<N;n++){const a=hash(i*31+n,j*17+n*3),b=hash(i*13+n*5,j*29+n),r=hash(i+n*7,j*3+n*11),x=(i+((n%4)+.15+a*.8)/4)*32,z=(j+((n>>2)+.15+b*.8)/4.6)*32,h=w.height(x,z);if(h<.9)continue;const C=w.cls(x,z);let t=-1,s=.75+r*.55
-   if(C==50){if(n%3)continue;if(r<=.82)continue;t=r>.91?5:0}
+  for(let n=0;n<N;n++){const a=hash(i*31+n,j*17+n*3),b=hash(i*13+n*5,j*29+n),r=hash(i+n*7,j*3+n*11),k2=n<18?0:1,m=n-18,x=(i+(k2?((m%4)+.1+a*.8)/4:((n%4)+.15+a*.8)/4))*32,z=(j+(k2?((m>>2)+.1+b*.8)/4:((n>>2)+.15+b*.8)/4.6))*32,h=w.height(x,z);if(k2&&h>2.2)continue;if(h<-.45)continue;const C=w.cls(x,z);let t=-1,s=.75+r*.55;const dry=this.dry?.some(o=>(o[0]-x)**2+(o[1]-z)**2<o[2]**2),mg=!dry&&(C==95||h<1.7&&C!=50&&this.swamp(x,z));if(h<.9&&!mg)continue
+   if(mg){t=10;s=(h<.9?.78:.85)+.42*r}
+   else if(k2)continue;else if(C==50){if(n%3)continue;if(r<=.82)continue;t=r>.91?5:0}
    else if(C==10){const low=h<14;t=low&&r<.30&&(loy||south||h<5)?5:south&&h<60&&r>.80?4:loy&&r>.95?4:h>280&&r>.55&&r<.72?6:r<.45?0:r<.8?1:3;if(h>900)s*=.6}
-   else if(C==95){t=r<.5?3:1;s=t==3?1.3:.42}
+   else if(C==95){t=r<.5?3:1;s=t==3?1.3:.42}   // 포에 해변: 위성 분류는 맹그로브지만 실제로는 모래 해변의 덤불
    else if(C==20){if(r<.55)t=3;else if(r<.64)t=2;else continue}
    else if(C==30){if(r<.055)t=2;else if(r<.12)t=3;else if(r<.15&&h<8)t=5;else continue}
    else if(C==40){if(r<.05)t=0;else continue}
@@ -93,15 +98,15 @@ export class Veg{
  update(x,y,z,agl){const ci=Math.floor(x/32),cj=Math.floor(z/32);this.bb.visible=agl<320
   
   if(agl<320){const R=this.q.low?13:19;const key=ci+','+cj+','+this.w.ver;if(key!==this.key){this.key=key;this.job={ci,cj,r:0,R};this.acc=[];this.near2=[]}
-   if(this.job){const J=this.job;const t0=performance.now();let bud=this.first?1e9:3.5;while(J.r<=J.R&&performance.now()-t0<bud){for(let a=-J.r;a<=J.r;a++)for(let b=-J.r;b<=J.r;b++)if(Math.max(Math.abs(a),Math.abs(b))==J.r&&a*a+b*b<=J.R*J.R+2){const c=this.cell(J.ci+a,J.cj+b);if(J.r<2)this.near2.push(...c.p);for(const p of c.p)if(J.r<2?1:J.r<8||p.n%2==0||p.t>6)(J.r<2||p.t<7||1)&&this.acc.push(p)}J.r++}
+   if(this.job){const J=this.job;const t0=performance.now();let bud=this.first?1e9:3.5;while(J.r<=J.R&&performance.now()-t0<bud){for(let a=-J.r;a<=J.r;a++)for(let b=-J.r;b<=J.r;b++)if(Math.max(Math.abs(a),Math.abs(b))==J.r&&a*a+b*b<=J.R*J.R+2){const c=this.cell(J.ci+a,J.cj+b);if(J.r<2)this.near2.push(...c.p);for(const p of c.p)if(J.r<2?1:J.r<8||p.n%2==0||(p.t>6&&p.t<10))(J.r<2||(p.t<7||p.t==10)||1)&&this.acc.push(p)}J.r++}
     if(J.r>J.R){this.list=this.acc;this.nearP=this.near2;this.job=null;this.pushAll(x,z);if(this.cells.size>3500){for(const k of this.cells.keys()){const[a,b]=k.split('_');if(Math.abs(a-ci)>R+3||Math.abs(b-cj)>R+3)this.cells.delete(k)}}}}}
   if(!this.lp||Math.hypot(x-this.lp[0],z-this.lp[1])>5||this.lo!==origin.x+origin.z||this.gv!==this.w.ver){this.gv=this.w.ver;if(this.list)this.pushAll(x,z);if(agl<40)this.grass(x,z);else this.gm.count=0}
  }
  pushAll(x,z){this.lp=[x,z];this.lo=origin.x+origin.z;const rN=this.rn,A=this.ia.array,B=this.ib.array;let n=0;const cnt=SP.map(()=>0),M=this.M||(this.M=new T.Matrix4),q=this.Q||(this.Q=new T.Quaternion),V=new T.Vector3,S=new T.Vector3,Y=new T.Vector3(0,1,0);this.colliders=[]
   const L=this.list.map(p=>[p,(p.x-x)**2+(p.z-z)**2]).sort((a,b)=>a[1]-b[1])
-  for(const[p,d2]of L){const P=this.pro[SP[p.t]];if(p.open||p.t<7&&d2<9e4&&this.built(p))continue;if(d2<900)this.colliders.push([p.x,p.z,p.t>6?6.5*p.s*(p.t==9?1.6:1):p.t==3?0:Math.max(.35,P.trunk[0][3]*p.s*1.08),p]);
-   if(p.t>6||d2<rN*rN){const k=cnt[p.t];if(k<P.cap){cnt[p.t]++;M.compose(V.set(p.x-origin.x,p.y,p.z-origin.z),q.setFromAxisAngle(Y,p.t>6?Math.round(p.a*2)/2:p.a),S.setScalar(p.s));for(const im of P.im){M.toArray(im.instanceMatrix.array,k*16);im.instanceColor.array.set(p.c,k*3)}continue}if(p.t>6)continue}
-   if(n<this.cap){const far=d2>65000&&p.t!=3?1.22:1;A[n*4]=p.x;A[n*4+1]=p.y;A[n*4+2]=p.z;A[n*4+3]=this.size[p.t]*p.s*far;B[n*4]=p.c[0];B[n*4+1]=p.c[1];B[n*4+2]=p.c[2];B[n*4+3]=p.t;n++}}
+  for(const[p,d2]of L){const P=this.pro[SP[p.t]];if(p.open||(p.t<7||p.t==10)&&d2<9e4&&this.built(p))continue;if(d2<900)this.colliders.push([p.x,p.z,(p.t>6&&p.t<10)?6.5*p.s*(p.t==9?1.6:1):p.t==3?0:Math.max(.35,P.trunk[0][3]*p.s*1.08),p]);
+   if((p.t>6&&p.t<10)||d2<rN*rN){const k=cnt[p.t];if(k<P.cap){cnt[p.t]++;M.compose(V.set(p.x-origin.x,p.y,p.z-origin.z),q.setFromAxisAngle(Y,(p.t>6&&p.t<10)?Math.round(p.a*2)/2:p.a),S.setScalar(p.s));for(const im of P.im){M.toArray(im.instanceMatrix.array,k*16);im.instanceColor.array.set(p.c,k*3)}continue}if((p.t>6&&p.t<10))continue}
+   if(n<this.cap){const far=d2>65000&&p.t!=3?1.22:1;A[n*4]=p.x;A[n*4+1]=p.y;A[n*4+2]=p.z;A[n*4+3]=this.size[SLOT(p.t)]*p.s*far;B[n*4]=p.c[0];B[n*4+1]=p.c[1];B[n*4+2]=p.c[2];B[n*4+3]=SLOT(p.t);n++}}
   // 큰 좌표의 정밀도를 지키기 위해 원점 기준으로 저장
   for(let i=0;i<n;i++){A[i*4]-=origin.x;A[i*4+2]-=origin.z}this.bm.uniforms.off.value.set(0,0,0)
   this.ia.needsUpdate=this.ib.needsUpdate=true;this.bb.geometry.instanceCount=n
@@ -112,7 +117,7 @@ export class Veg{
  // 나무 p의 높이 h(바닥 기준 m)에서 줄기 중심과 반지름
  trunk(p,h,o={}){const R=p.tk||this.pro[SP[p.t]].trunk,y=h/p.s;let i=0;while(i<R.length-2&&R[i+1][1]<y)i++;const a=R[i],b=R[i+1],t=Math.min(1,Math.max(0,(y-a[1])/(b[1]-a[1]))),l=k=>(a[k]+(b[k]-a[k])*t)*p.s,x=l(0),z=l(2),c=Math.cos(p.a),n=Math.sin(p.a);o.x=p.x+x*c+z*n;o.z=p.z-x*n+z*c;o.r=l(3);return o}
  climbTop(p){if(p.tk)return p.tk.at(-1)[1]*p.s*(p.tk.length>2?.95:.97)-1.5;if(p.k)return 0;const R=this.pro[SP[p.t]].trunk;return R.at(-1)[1]*p.s*(p.t>=5?.93:.84)-1.5}
- climbable(x,z){let b=null,bd=2.1;for(const[cx,cz,r,p]of[...this.colliders,...this.flora?.colliders||[]]){if(!p||!r||p.t>6||r<.07||this.climbTop(p)<1.2)continue;const d=Math.hypot(cx-x,cz-z)-r;if(d<bd){bd=d;b=p}}return b}
+ climbable(x,z){let b=null,bd=2.1;for(const[cx,cz,r,p]of[...this.colliders,...this.flora?.colliders||[]]){if(!p||!r||(p.t>6&&p.t<10)||r<.07||this.climbTop(p)<1.2)continue;const d=Math.hypot(cx-x,cz-z)-r;if(d<bd){bd=d;b=p}}return b}
  // 가까이에 벨 풀이 몇 포기인지
  blades(x,z,r){const S=6,i=Math.floor(x/S),j=Math.floor(z/S);let n=0;for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const p of this.gcells?.get(a+'_'+b)?.p||[])if((p[0]-x)**2+(p[2]-z)**2<r*r&&!this.mown?.some(m=>(m[0]-p[0])**2+(m[1]-p[2])**2<m[2]*m[2]))n++;return n}
  grass(x,z){const S=6,R=this.q.low?3:this.q.mobile?4:5,ci=Math.floor(x/S),cj=Math.floor(z/S),I=this.gm.instanceMatrix.array,K=this.gm.instanceColor.array;let n=0;const o=[0,0,0]
