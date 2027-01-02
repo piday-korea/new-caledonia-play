@@ -2,7 +2,7 @@
 import * as T from './three.min.js'
 import {origin,hash} from './world.js'
 import {Green} from './plant.js'
-import {ICON} from './icons.js'
+import {ICON,mixed} from './icons.js'
 import {BUILD} from './props.js'
 import {PLANTS,WILD} from './species.js'
 import {loot,guard,inf,trapped} from './catch.js'
@@ -163,4 +163,4 @@ export class Gather{
   const hk=P.mode=='fly'||P.mode=='climb'||P.mode=='rock'||P.mode=='boat'||P.mode=='fall'||(this.held=='spear'&&this.hunt?.sp)?null:this.lit?'torch':this.held=='pot'?null:this.held;if(hk&&!this.mesh[hk]){this.mesh[hk]=toolMesh(hk);this.scene.add(this.mesh[hk])}for(const k in this.mesh)this.mesh[k].visible=k==hk&&hero.root.visible
   if(hk){const[a,b,c,d]=this.tv,H=hero.bones.Bip01_R_Hand,F=hero.bones.Bip01_R_Forearm;H.getWorldPosition(a);F.getWorldPosition(b);c.copy(a).sub(b).normalize();d.set(1,0,0).applyQuaternion(hero.root.quaternion);b.crossVectors(c,d).normalize();if(((!A&&(hk=='spear'||hk=='pole'||hk=='torch'||hk=='net'))||hk=='bow'||hk=='rod')&&(P.mode=='walk'||hk=='rod')){if(hk=='rod')c.set(Math.sin(P.yaw),0,Math.cos(P.yaw));b.set(0,1,0).addScaledVector(c,hk=='rod'?this.angle?.lean??.9:-.08).normalize();c.crossVectors(d,b).normalize()}else if(hk=='spear'&&A&&A.g.k=='throw'){b.copy(this.fw.set(Math.sin(P.yaw),.12,Math.cos(P.yaw)).normalize());c.crossVectors(d,b).normalize()}else if(hk=='spear'&&A){b.copy(c);c.crossVectors(d,b).normalize()}else{d.crossVectors(b,c).normalize()}this.M4.makeBasis(d,b,c);const m=this.mesh[hk];m.quaternion.setFromRotationMatrix(this.M4);c.copy(a).sub(F.getWorldPosition(b)).normalize();m.position.copy(a).addScaledVector(c,.08)}}
 }
-export {ICON}
+export {ICON,mixed}
